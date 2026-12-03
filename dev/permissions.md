@@ -46,7 +46,7 @@ The Items kind needs `view_items`, `add_items`, `edit_items`, `view_bom`, `add_t
 
 ## Hub role
 
-`read_hub_role` asks the Data Model for the user's role in the hub. Only a Hub Admin may read a hub's members, so `FHQ-403` is itself the answer "not an admin"; any other failure says nothing and gives `UNKNOWN`. `HubRoles.is_admin` (`hub_actions.py`) is what Python code calls, and it keeps an answer longer than it should expire so an open panel does not turn on an admin. The page learns the role through `get_hub_role` and `ns.settings.roleState()`; the Settings language card uses it to show or hide the publish button.
+`read_hub_role` asks the Data Model for the user's role in the hub. Only a Hub Admin may read a hub's members, so `FHQ-403` is itself the answer "not an admin"; any other failure says nothing and gives `UNKNOWN`. `HubRoles.get` (`hub_actions.py`) is what Python code calls: its `state` is `admin`, `member`, `pending` (being read) or `unknown`. The page learns the role through `get_hub_role` and `ns.settings.roleState()`; the Settings language card uses it to show or hide the publish button.
 
 ## Rules, so nothing is doubled
 
@@ -55,7 +55,7 @@ The Items kind needs `view_items`, `add_items`, `edit_items`, `view_bom`, `add_t
 - Hide or disable a control with `may`; never replace Fusion Manage's own refusal. A write that Fusion Manage refuses with 401 or 403 still has to show its message.
 - Add a permission to a feature by adding it to the right tuple (`required_permissions` of a kind, `ATTACH_PERMISSIONS`, `TAB_PERMISSIONS`), not by writing a new check next to the code.
 - A new permission name the user will see needs a `data.permission_<name>` key in `en.json` and a row in `title`; without it the name is shown title-cased from its short name.
-- A role is not a permission. Use `is_admin` for Hub Admin questions.
+- A role is not a permission. Ask `HubRoles.get` for Hub Admin questions.
 
 ## What Fusion Manage answers
 

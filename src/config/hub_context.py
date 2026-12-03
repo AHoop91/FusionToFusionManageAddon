@@ -69,7 +69,7 @@ class HubContexts:
         self._config, self._session = config, session
 
     def capture(self) -> HubContext:
-        """The context as it is now. Raises what ``ConfigService.effective_settings`` raises: Shared Configuration that cannot be read."""
+        """The context as it is now."""
         hub_id = str(self._config.hub_id or "")
         settings = self._config.effective_settings()
         cfg = self._config.config.workspaces.get(ITEMS_KIND)

@@ -3,6 +3,7 @@ import tempfile
 import unittest
 
 from src.config.config_service import ConfigError, ConfigService
+from src.config.models import AppConfig
 from src.publish.send_log import SEND_LOG, FolderError, load_log as _load_log
 
 
@@ -13,7 +14,7 @@ class ConfigFileTests(unittest.TestCase):
         self.path = os.path.join(self.folder.name, "config.json")
 
     def test_no_file_is_a_first_run(self):
-        self.assertEqual(ConfigService(self.path).config.mode, "local")
+        self.assertEqual(ConfigService(self.path).config.to_dict(), AppConfig().to_dict())
 
     def test_a_damaged_file_is_an_error_and_is_left_alone(self):
         with open(self.path, "w", encoding="utf-8") as handle:

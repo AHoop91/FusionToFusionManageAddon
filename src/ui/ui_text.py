@@ -55,10 +55,6 @@ def browse_tooltip() -> str:
     return t("app.browse_tooltip")
 
 
-def upload_title() -> str:
-    return t("app.upload_title")
-
-
 def ribbon_merged_panel_name() -> str:
     return t("app.ribbon_panel_item_management")
 

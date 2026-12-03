@@ -27,7 +27,7 @@ from ..message_bridge import MessageBridge
 from ..job_alerts import JobAlerts
 from ..jobs_badge import JobsBadge
 from .auth_actions import register_auth_actions
-from .hub_actions import MEMBER, HubRoles, register_hub_actions
+from .hub_actions import MEMBER, register_hub_actions
 from .help_actions import register_help_actions
 from .hub_file_actions import register_hub_file_actions
 from .hub_save_actions import register_hub_save_actions
@@ -45,9 +45,9 @@ from .workspace_actions import register_workspace_actions
 # Eight parameters: everything the add-in entry point owns and the actions share; the one call site passes them once, by name.
 def register_actions(bridge: MessageBridge, config: ConfigService, auth: AuthService,
                      dialogs: FileDialogs, badge: JobsBadge, alerts: JobAlerts, post: Callable[[Callable[[], None]], None],
-                     languages: Optional[HubLanguages] = None) -> HubRoles:
+                     languages: Optional[HubLanguages] = None) -> None:
     """Register every palette action on ``bridge``; ``post`` queues work on Fusion's main thread; ``languages`` is what keeps the languages
-    a hub shares. Answers the hub roles."""
+    a hub shares."""
     roles = register_hub_actions(bridge, config)
     register_settings_actions(bridge, config, lambda: roles.get()["state"] == MEMBER)   # a member may not change Make or buy
     register_help_actions(bridge)
@@ -62,4 +62,3 @@ def register_actions(bridge: MessageBridge, config: ConfigService, auth: AuthSer
     register_search_actions(bridge, config, auth)
     register_product_actions(bridge, config, auth)
     register_item_create_actions(bridge, config, auth)
-    return roles

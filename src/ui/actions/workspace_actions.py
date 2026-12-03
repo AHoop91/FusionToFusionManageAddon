@@ -5,7 +5,7 @@ from typing import Any, Callable, Dict
 
 from ...auth.auth_service import AuthService
 from ...core.i18n import t
-from ...config.config_service import CompanyModeUnavailable, ConfigService
+from ...config.config_service import ConfigService
 from ...config.workspace_models import KINDS_BY_ID
 from ...fm.client import FmClient
 from ...fm.workspace import WorkspaceService
@@ -39,11 +39,8 @@ class WorkspaceChecks:
         workspace_id = str(payload.get("workspace_id", "")).strip()
         if kind_id not in KINDS_BY_ID:
             return _failure(kind_id, workspace_id, t("app.unknown_workspace_type"))
-        try:
-            client = self._make_client()
-        except CompanyModeUnavailable as exc:
-            return _failure(kind_id, workspace_id, str(exc))
-        pending = {"kind": kind_id, "workspace_id": workspace_id, "pending": True}
+        client = self._make_client()
+        pending ={"kind": kind_id, "workspace_id": workspace_id, "pending": True}
         with self._lock:
             request = self._requests[kind_id] = self._requests.get(kind_id, 0) + 1
             self._results[kind_id] = pending
@@ -86,13 +83,7 @@ def register_workspace_actions(bridge: MessageBridge, config: ConfigService, aut
         client = make_client()
         return lambda: {"workspaces": WorkspaceService(client).all_workspaces()}
 
-    def list_workspaces(_payload: Dict[str, Any]) -> Dict[str, Any]:
-        try:
-            return listing.start(prepare_list)
-        except CompanyModeUnavailable as exc:
-            return listing.failure(str(exc))
-
     bridge.register("validate_workspace", checks.start)
     bridge.register(VALIDATE_ACTION, checks.status)
-    bridge.register("list_workspaces", list_workspaces)
+    bridge.register("list_workspaces", lambda _payload: listing.start(prepare_list))
     bridge.register(LIST_ACTION, lambda _payload: listing.status())

@@ -123,13 +123,6 @@ class WorkspaceService:
             if offset >= whole(dig(data, "totalCount")):
                 return
 
-    def revision_controlled(self) -> List[Dict[str, str]]:
-        """The tenant's revision controlled workspaces as ``[{id, name}]``, sorted by name.
-
-        Raises ``AuthError`` or ``FmApiError`` when the list cannot be read.
-        """
-        return [{"id": w["id"], "name": w["name"]} for w in self.all_workspaces() if w["revision"]]
-
     def all_workspaces(self) -> List[Dict[str, Any]]:
         """The tenant's workspaces that are not deleted or controlled, as ``[{id, name, revision}]`` sorted by name; ``revision`` is whether
         the workspace is revision controlled (the ones that hold items).

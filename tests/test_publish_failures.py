@@ -299,12 +299,10 @@ class AnotherUserChangesTheTenantTests(TempFolderCase):
 
 
 class WhatWasNeverSentIsNotReportedAsInDoubtTests(TempFolderCase):
-    @unittest.expectedFailure
     def test_a_bom_that_names_an_item_that_was_not_created_does_not_say_it_may_have_been_done(self):
-        """KNOWN BUG, found by this test: a Bill of Materials request that is never sent because its item was not created fails with an
-        ``FmApiError`` that has no status, which ``outcome_unknown`` takes for a lost answer, so the row says "Fusion Manage gave no clear
-        answer, so it may have done this". Nothing was sent. A person deciding whether to check Fusion Manage by hand is told to when there is
-        nothing to check."""
+        """A Bill of Materials request that is never sent because its item was not created fails with a ``NotSent``, not a lost answer
+        (``outcome_unknown``), so its row does not say "Fusion Manage gave no clear answer, so it may have done this": nothing was sent, and a
+        person is not told to check Fusion Manage by hand when there is nothing to check."""
         tenant = self.prepared()
         tenant.fail("POST /api/v3/workspaces/57/items", refusal(400, "error.item.invalid"), writes_only=True)   # the first create is refused
         run = send(self.root, tenant)
@@ -314,6 +312,32 @@ class WhatWasNeverSentIsNotReportedAsInDoubtTests(TempFolderCase):
         for row in blocked:
             self.assertNotIn(t("run.send_outcome_unknown"), row["detail"])
         self.assertNotIn(t("run.send_outcome_unknown"), refused["detail"])
+
+    def bom_rows(self, run):
+        return [r for r in run.rows if r["description"].startswith("Bill of Materials")]
+
+    def test_a_line_that_names_an_item_that_was_not_created_says_which_request_and_that_is_all(self):
+        tenant = seeded()
+        write_folder(self.root, {"E": create("E")}, [add("A", "E", 4)])
+        tenant.fail("POST /api/v3/workspaces/57/items", refusal(400, "error.item.invalid"), writes_only=True)   # E is refused
+        (row,) = self.bom_rows(send(self.root, tenant))
+        self.assertEqual((row["status"], row["detail"]),
+                         (ERROR, t("run.send_request_failed", number=1, count=1, error=t("run.send_item_not_created", item="E"))))
+
+    def test_a_parent_that_was_not_created_has_its_bom_left_unsent_and_that_is_all_the_row_says(self):
+        tenant = seeded()
+        write_folder(self.root, {"E": create("E")}, [add("E", "B", 1)])
+        tenant.fail("POST /api/v3/workspaces/57/items", refusal(400, "error.item.invalid"), writes_only=True)   # E is refused
+        (row,) = self.bom_rows(send(self.root, tenant))
+        self.assertEqual((row["status"], row["detail"]), (ERROR, t("run.send_parent_not_created", item="E")))
+        self.assertEqual(tenant.requests("POST", "/bom-items"), [])
+
+    def test_a_line_that_names_an_item_that_is_not_in_fusion_manage_says_so_and_that_is_all(self):
+        tenant = seeded()
+        write_folder(self.root, {}, [add("A", "z", 4)])   # z is neither made by the folder nor in the tenant
+        (row,) = self.bom_rows(send(self.root, tenant))
+        self.assertEqual((row["status"], row["detail"]),
+                         (ERROR, t("run.send_request_failed", number=1, count=1, error=t("run.send_item_missing", item="z"))))
 
 
 class CancelThenResendTests(TempFolderCase):

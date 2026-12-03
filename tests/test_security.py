@@ -10,7 +10,7 @@ from unittest import mock
 from src.auth.callback_server import CallbackServer
 from src.config.config_service import ConfigService
 from src.config.hub import tenant_code, tenant_of_link
-from src.config.models import MODE_LOCAL, ConnectionSettings
+from src.config.models import ConnectionSettings
 from src.fm.client import FmApiError, FmClient
 
 
@@ -35,7 +35,7 @@ class TenantTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             service = ConfigService(os.path.join(folder, "config.json"))
             self.assertEqual(service.effective_settings().tenant, "")
-            self.assertEqual(service.update(MODE_LOCAL, ConnectionSettings(client_id="c", tenant="Acme"), service.config.workspaces, ""), [])
+            self.assertEqual(service.update(ConnectionSettings(client_id="c", tenant="Acme"), service.config.workspaces), [])
             self.assertEqual(service.effective_settings().tenant, "acme")
             self.assertEqual(service.config.local.tenant, "Acme")
 

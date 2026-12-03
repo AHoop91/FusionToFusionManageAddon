@@ -27,7 +27,7 @@ There is a **Portfolio Management** tab in the add-in settings (`src/ui/web/sett
 | Primary component field | The field of a product that links to the component (for example `CUSTOM_LOOKUP_WS_COMPONENTS_...`). It is the field Assign sets. |
 | Variants linking column | The column of the product's Grid tab that links each row to a component. |
 
-**Where the values come from.** Nothing about the workspace is hard-coded in the add-in. The workspace id, the Primary component field and the Variants linking column are all saved in the add-in configuration from this tab (or from the Shared Configuration, when one is in use). At runtime:
+**Where the values come from.** Nothing about the workspace is hard-coded in the add-in. The workspace id, the Primary component field and the Variants linking column are all saved in the add-in configuration from this tab (or taken from the hub's Configuration File). At runtime:
 
 | Value | Saved as | Read by |
 |---|---|---|
@@ -38,7 +38,7 @@ There is a **Portfolio Management** tab in the add-in settings (`src/ui/web/sett
 
 Different tenants have different workspace ids, so the same add-in works in each once the administrator picks the workspace. The component picklist a field links to is found by its name, which starts with `CUSTOM_LOOKUP_WS_COMPONENTS` (`COMPONENT_LOOKUPS` in `workspace_models.py`).
 
-A busy overlay ("Validating workspace...") shows while the workspace is checked. The settings can be locked by the Shared Configuration, in which case they cannot be changed in the tab.
+A busy overlay ("Validating workspace...") shows while the workspace is checked. A hub member's settings come from the hub's Configuration File, so the tab is locked for them: only a Hub Admin can change the settings.
 
 Code: `WorkspaceKind("portfolio", ...)` in `src/config/workspace_models.py`, `VariantsConfig` (the link column), and `WorkspaceConfig.enabled`. The Python side reads the settings with `portfolio_setup_problem()` in `config_service.py`.
 

@@ -20,6 +20,7 @@ import sys
 from ctypes import wintypes
 from typing import Any, Dict, Optional
 
+from ..core.atomic import write_atomically
 from ..core.constants import ADDIN_NAME
 from ..core.i18n import t
 from ..core.paths import data_dir
@@ -66,11 +67,7 @@ class _DpapiBackend:
         return os.path.join(self._dir, f"tokens_{safe}.bin")
 
     def save(self, client_id: str, payload: bytes) -> None:
-        path = self._file(client_id)
-        tmp_path = path + ".tmp"   # written whole, then swapped in, so a crash cannot leave a half-written file
-        with open(tmp_path, "wb") as handle:
-            handle.write(_dpapi(payload, True))
-        os.replace(tmp_path, path)
+        write_atomically(self._file(client_id), _dpapi(payload, True))   # whole or not at all, so a crash cannot leave a half-written file
 
     def load(self, client_id: str) -> Optional[bytes]:
         path = self._file(client_id)

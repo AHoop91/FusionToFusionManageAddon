@@ -143,9 +143,9 @@ class SectionTests(unittest.TestCase):
         self.assertEqual(panel_sections.publish_denial.call_args[0][1].workspace_id, "242")
 
     def test_settings_that_cannot_be_read_are_the_answer_and_nothing_is_loaded(self):
-        self.fx.config.effective_settings.side_effect = RuntimeError("share is down")
+        self.fx.config.effective_settings.side_effect = RuntimeError("settings unreadable")
         answer = self.fx.ask("summary")
-        self.assertEqual((answer["pending"], answer["message"]), (False, "share is down"))
+        self.assertEqual((answer["pending"], answer["message"]), (False, "settings unreadable"))
         self.assertEqual(self.fx.reads, [])
 
     def test_asking_again_for_a_loaded_section_reads_nothing_unless_forced(self):

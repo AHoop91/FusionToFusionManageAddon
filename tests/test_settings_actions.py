@@ -4,7 +4,6 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from src.config.config_service import SharedStatus
 from src.config.export_models import ExportSettings
 from src.config.models import AppConfig, ConnectionSettings
 from src.config.workspace_models import MakeBuyConfig
@@ -21,7 +20,6 @@ def config_service(stored=None, hub_id="hub-1"):
     service = mock.Mock()
     service.config = stored or AppConfig()
     service.hub_id, service.hub_name = hub_id, "Hub One"
-    service.shared_status = SharedStatus()
     service.update.return_value = []
     return service
 
@@ -30,11 +28,10 @@ class SettingsPayloadTests(unittest.TestCase):
     def test_it_has_what_the_panel_fills_its_forms_with(self):
         stored = AppConfig(local=ConnectionSettings(client_id="cid", tenant="acme"))
         payload = settings_payload(config_service(stored))
-        self.assertEqual((payload["mode"], payload["local"]["client_id"], payload["local"]["tenant"]), ("local", "cid", "acme"))
+        self.assertEqual((payload["local"]["client_id"], payload["local"]["tenant"]), ("cid", "acme"))
         self.assertEqual(payload["hub"], {"id": "hub-1", "name": "Hub One"})
-        self.assertEqual(payload["shared"], {"state": "off", "message": ""})
         self.assertEqual(payload["callback_url"], stored.local.callback_url)
-        for key in ("workspaces", "exports", "catalog", "company_source", "hub_file"):
+        for key in ("workspaces", "exports", "catalog", "hub_file"):
             self.assertIn(key, payload)
 
 
@@ -50,7 +47,7 @@ class MakeBuySettingsTests(unittest.TestCase):
         return {"hub_id": "hub-1", "workspaces": {"items": dict(items, workspace_id="242")}}
 
     def saved(self):
-        return self.service.update.call_args[0][2].get("items").make_buy
+        return self.service.update.call_args[0][1].get("items").make_buy
 
     def test_a_request_that_does_not_name_make_or_buy_keeps_what_is_set(self):
         save_settings(self.service, self.request({}), lambda: True)
@@ -74,7 +71,7 @@ class SaveSettingsTests(unittest.TestCase):
     def setUp(self):
         self.stored = AppConfig(local=ConnectionSettings(client_id="cid", tenant="acme"))
         self.service = config_service(self.stored)
-        self.full = {"hub_id": "hub-1", "mode": "local", "local": {"client_id": "new", "tenant": "beta"},
+        self.full = {"hub_id": "hub-1", "local": {"client_id": "new", "tenant": "beta"},
                      "workspaces": {"items": {"workspace_id": "242"}}, "exports": {"destinations": {}}}
 
     def saved(self):
@@ -82,29 +79,18 @@ class SaveSettingsTests(unittest.TestCase):
 
     def test_a_full_request_saves_each_part_and_answers_the_settings(self):
         answer = save_settings(self.service, self.full)
-        mode, local, workspaces, source, exports = self.saved()
-        self.assertEqual((mode, local.client_id, local.tenant), ("local", "new", "beta"))
+        local, workspaces, exports = self.saved()
+        self.assertEqual((local.client_id, local.tenant), ("new", "beta"))
         self.assertEqual(workspaces.get("items").workspace_id, "242")
         self.assertIsInstance(exports, ExportSettings)
         self.assertEqual(answer["local"]["client_id"], "cid")   # the answer is the settings as the service now holds them
 
     def test_a_part_the_request_leaves_out_stays_as_it_is(self):
         save_settings(self.service, {"hub_id": "hub-1"})
-        mode, local, workspaces, source, exports = self.saved()
-        self.assertEqual(mode, "local")
+        local, workspaces, exports = self.saved()
         self.assertIs(local, self.stored.local)
         self.assertIs(workspaces, self.stored.workspaces)
-        self.assertEqual(source, self.stored.company_source)
         self.assertIsNone(exports)
-
-    def test_a_mode_left_out_is_the_current_one(self):
-        self.stored.mode = "company"
-        save_settings(self.service, {"hub_id": "hub-1"})
-        self.assertEqual(self.saved()[0], "company")
-
-    def test_the_company_source_is_trimmed(self):
-        save_settings(self.service, dict(self.full, company_source="  \\\\share\\file.json  "))
-        self.assertEqual(self.saved()[3], "\\\\share\\file.json")
 
     def test_problems_are_answered_for_the_panel_and_the_settings_are_not(self):
         self.service.update.return_value = ["Enter a Client ID."]
@@ -127,13 +113,8 @@ class SaveSettingsTests(unittest.TestCase):
     def test_with_no_hub_open_a_request_without_one_goes_on_to_the_service_to_say_so(self):
         service = config_service(hub_id="")
         service.update.return_value = ["No hub is active."]
-        save_settings(service, {"mode": "local"})
+        save_settings(service, {})
         service.update.assert_called_once()
-
-    def test_a_mode_that_is_not_one_is_refused_and_nothing_is_saved(self):
-        with self.assertRaisesRegex(ValueError, "'shared' is not a mode"):
-            save_settings(self.service, dict(self.full, mode="shared"))
-        self.service.update.assert_not_called()
 
     def test_a_part_that_is_not_an_object_is_refused_and_nothing_is_saved(self):
         for key in ("local", "workspaces", "exports"):

@@ -297,17 +297,13 @@
     $('save-btn').disabled = locked;
     $('f-client-id').type = locked ? 'password' : 'text';   // a member does not set up the sign-in, so the Client ID is not shown to them
     ns.workspaces.setViewOnly(locked);   // the Item Workspace tab shows what the file defines, and checks nothing
-    document.querySelectorAll('.lock-note').forEach(function (note) {
-      note.hidden = !locked;
-      if (locked) note.textContent = t('settings.lock_member');
-    });
+    document.querySelectorAll('.lock-note').forEach(function (note) { note.hidden = !locked; });
   }
 
   /** Read the form fields into the payload Python expects. */
   function readSettings() {
     return {
       hub_id: hubId,
-      mode: 'local',   // Shared Configuration is not offered for now, so saving always uses the local settings
       workspaces: ns.workspaces.read(),
       exports: ns.exports.read(),
       local: {

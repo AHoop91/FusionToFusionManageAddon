@@ -237,12 +237,9 @@ class CancelTests(JourneyCase):
         self.assertEqual(again.phase, DONE, [r["detail"] for r in again.rows])
         self.assertEqual(self.numbers(), {"TOP": 1, "A": 1, "B": 1, "C": 1})
 
-    @unittest.expectedFailure
     def test_cancelling_part_way_and_retrying_also_sends_the_bill_of_materials(self):
-        """KNOWN BUG, found by this test: a run cancelled while it is on its items writes no ``bom/`` files (``PublishRun._steps`` skips
-        ``_write_boms`` once cancelled), so Retry, which sends the folder, has no Bill of Materials to send, and reports the send as done. The
-        items are there and the structure is not. Fix: write the BOM requests before the items are sent (they are known from the start), or
-        have a cancelled run's retry say that it has no BOM."""
+        """A run cancelled while it is on its items still writes its ``bom/`` files (``PublishRun._steps`` writes them whether or not the run was
+        cancelled), so Retry, which sends the folder, has the Bill of Materials to send: the items are there and so is the structure."""
         again = self.retry(self.cancelled_on_the_third_write())
         self.assertEqual(again.phase, DONE)
         self.assertEqual(self.lines("TOP"), [("A", 1, "2"), ("B", 2, "1")])

@@ -9,7 +9,7 @@ from src.config.models import ConnectionSettings
 from src.core.cancel import CancelToken
 from src.core import backoff
 from src.fm import client as client_module
-from src.fm.client import ERROR_MESSAGE_CHARS, FmApiError, FmClient
+from src.fm.client import ERROR_MESSAGE_CHARS, FmApiError, FmClient, NotSent
 
 
 class Answer:
@@ -144,6 +144,11 @@ class SendJsonTests(unittest.TestCase):
             with self.assertRaises(FmApiError):
                 client.send_json("POST", "/api/v3/x", {})
         self.assertEqual(opened.call_count, client_module.WRITE_ATTEMPTS)
+
+    def test_a_write_that_was_never_made_has_no_outcome_to_find_out_whatever_its_status(self):
+        self.assertTrue(FmApiError("no answer").outcome_unknown)
+        self.assertFalse(NotSent("no answer, and no request").outcome_unknown)   # the same no status, but nothing was sent
+        self.assertIsInstance(NotSent("x"), FmApiError)   # what catches a failed request catches it too
 
     def test_a_write_with_an_unknown_outcome_is_never_sent_again(self):
         client, _auth = make_client()

@@ -7,7 +7,7 @@ import unittest
 
 from src.auth.auth_service import STATE_SIGNED_IN, STATE_SIGNED_OUT, AuthService
 from src.config.config_service import ConfigService
-from src.config.models import MODE_LOCAL, ConnectionSettings
+from src.config.models import ConnectionSettings
 
 HUB_A, HUB_B = "a.hub-a", "a.hub-b"
 
@@ -38,7 +38,7 @@ class HubConfigTests(unittest.TestCase):
         return ConfigService(self.path, hub_aware=True)
 
     def save(self, service: ConfigService, client_id: str, tenant: str) -> None:
-        problems = service.update(MODE_LOCAL, ConnectionSettings(client_id=client_id, tenant=tenant), service.config.workspaces, "")
+        problems = service.update(ConnectionSettings(client_id=client_id, tenant=tenant), service.config.workspaces)
         self.assertEqual(problems, [])
 
     def test_each_hub_keeps_its_own_settings(self):
@@ -69,7 +69,7 @@ class HubConfigTests(unittest.TestCase):
 
     def test_nothing_is_saved_while_no_hub_is_known(self):
         service = self.service()
-        problems = service.update(MODE_LOCAL, ConnectionSettings(client_id="x"), service.config.workspaces, "")
+        problems = service.update(ConnectionSettings(client_id="x"), service.config.workspaces)
         self.assertEqual(len(problems), 1)
         self.assertFalse(os.path.exists(self.path))
 
@@ -97,7 +97,7 @@ class HubConfigTests(unittest.TestCase):
 
     def test_a_service_not_told_of_a_hub_has_one_configuration(self):
         service = ConfigService(self.path)
-        self.assertEqual(service.update(MODE_LOCAL, ConnectionSettings(client_id="x"), service.config.workspaces, ""), [])
+        self.assertEqual(service.update(ConnectionSettings(client_id="x"), service.config.workspaces), [])
         self.assertEqual(ConfigService(self.path).config.local.client_id, "x")
 
 

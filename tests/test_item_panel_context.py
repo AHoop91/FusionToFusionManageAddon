@@ -46,7 +46,7 @@ class Setup(unittest.TestCase):
         patch = mock.patch.object(item_panel, "_SelectionHandler")   # a subclass of Fusion's handler, which is not here
         patch.start()
         self.addCleanup(patch.stop)
-        self.panel = ItemPanel(mock.MagicMock(), self.tasks, self.host, mock.Mock(), self.config, auth_of(), mock.Mock(), mock.Mock())
+        self.panel = ItemPanel(mock.MagicMock(), self.tasks, self.host, mock.Mock(), self.config, auth_of(), mock.Mock())
         self.started = []   # the worker threads: run by the test when it wants them to
         patch = mock.patch("threading.Thread", side_effect=lambda target, args=(), daemon=None: types.SimpleNamespace(
             start=lambda: self.started.append(lambda: target(*args))))
@@ -176,11 +176,11 @@ class ReadTests(Setup):
             self.panel._items_of_component(mock.Mock(), mock.Mock(), item_panel.Subject("PN-1", "PN-1"), mock.Mock())
 
     def test_settings_that_cannot_be_read_are_the_answer_and_nothing_is_read(self):
-        self.config.effective_settings.side_effect = RuntimeError("shared file unreadable")
+        self.config.effective_settings.side_effect = RuntimeError("settings unreadable")
         self.panel._number = "PN-1"
         self.panel._start()
         self.assertEqual(self.started, [])
-        self.assertIn("shared file unreadable", self.panel._status({})["message"])
+        self.assertIn("settings unreadable", self.panel._status({})["message"])
         self.assertEqual(self.host.send.call_args[0][0], "get_item_view")
 
 

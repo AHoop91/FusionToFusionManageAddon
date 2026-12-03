@@ -3,7 +3,6 @@
 import unittest
 from unittest import mock
 
-from src.config.config_service import CompanyModeUnavailable
 from tests.without_fusion import fusion_modules_stubbed
 
 # The actions package imports Fusion's modules (for its dialogs), which only Fusion has.
@@ -62,12 +61,6 @@ class PropertyActionsTests(unittest.TestCase):
         self.finish_reads()
         status = self.call("list_custom_properties_status")["result"]
         self.assertEqual((status["ok"], status["message"], status["properties"]), (False, "hub down", []))
-
-    def test_company_mode_being_unavailable_is_told_in_the_reply(self):
-        property_actions.FusionGraphQlClient.side_effect = CompanyModeUnavailable("no company mode")
-        result = self.call("list_custom_properties")["result"]
-        self.assertEqual((result["ok"], result["message"]), (False, "no company mode"))
-        self.assertEqual(self.queued, [])
 
     def test_no_open_hub_is_told_in_the_reply_and_starts_nothing(self):
         self.hub_name.side_effect = RuntimeError("no hub")

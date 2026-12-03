@@ -16,7 +16,7 @@ from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 from ..core.i18n import t
 from ..core.logging_setup import get_logger, log_body
 from ..core.shapes import as_dict, as_list, dict_rows, rows_in, whole
-from .client import WORKSPACES, FmApiError, FmClient, id_of, last_segment
+from .client import WORKSPACES, FmClient, id_of, last_segment
 from .item_view import COLUMN_KEYS, ROW_KEYS, layout_names, not_shown
 from .pages import field_id
 from .sections import SectionService

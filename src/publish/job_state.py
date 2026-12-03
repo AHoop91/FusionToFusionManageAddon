@@ -140,6 +140,7 @@ class JobState:
         try:
             self._finish(ERROR, message)
         except Exception:   # the job's own ending failed (a manifest that cannot be written): it must still end, or the queue stops
+            log.exception("The %s run %s could not record how it ended", self.kind, self.id)
             self._end(ERROR, message)
 
     def snapshot(self) -> Dict[str, Any]:

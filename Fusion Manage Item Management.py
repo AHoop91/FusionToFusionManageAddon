@@ -74,9 +74,6 @@ from src.core.constants import (  # noqa: E402
     RIBBON_HOST_TAB_NAME,
     RIBBON_MERGED_PANEL_ID,
     SETTINGS_PALETTE_ID,
-    UPLOAD_PROGRESS_HEIGHT,
-    UPLOAD_PROGRESS_PALETTE_ID,
-    UPLOAD_PROGRESS_WIDTH,
 )
 from src.ui.product_mode import BROWSE, PRODUCT_MODE, USAGE  # noqa: E402
 from src.ui.ribbon import Ribbon, RibbonCommand, RibbonGroup, RibbonPanel, ToolbarMenu  # noqa: E402
@@ -107,7 +104,6 @@ from src.ui.ui_text import (  # noqa: E402
     start_failed,
     upload_drawing_name,
     upload_drawing_tooltip,
-    upload_title,
 )
 
 log = get_logger()
@@ -124,7 +120,6 @@ _ui = None
 _palette_host = None
 _publish_host = None
 _jobs_host = None
-_progress_host = None
 _export_host = None
 _export_dialog = None
 _product_host = None
@@ -171,7 +166,7 @@ def portfolio_problem() -> str:
 def _push_to_panels(action: str, data: str) -> None:
     """Send ``data`` to every panel, from any thread: the send itself is done on the main thread, by a custom event."""
     def send() -> None:
-        for host in (_palette_host, _publish_host, _jobs_host, _item_host, _export_host, _product_host, _progress_host):   # the panels that can show a hub's state, or an upload's
+        for host in (_palette_host, _publish_host, _jobs_host, _item_host, _export_host, _product_host):   # the panels that can show a hub's state, or an upload's
             try:
                 if host:
                     host.send(action, data)
@@ -251,7 +246,7 @@ def _close_settings(_payload) -> dict:
 
 def _run(context) -> None:
     """Compose services, palette and ribbon."""
-    global _bridge, _config, _hub_languages, _ui, _palette_host, _publish_host, _jobs_host, _progress_host, _export_host, _export_dialog, _product_host, _item_host, _item_panel, _item_menu, _ribbon, _tasks, _gate, _watcher
+    global _bridge, _config, _hub_languages, _ui, _palette_host, _publish_host, _jobs_host, _export_host, _export_dialog, _product_host, _item_host, _item_panel, _item_menu, _ribbon, _tasks, _gate, _watcher
     ADDIN.reset()   # work is allowed again (the add-in may be started once more in the same process)
     try:
         start_language()   # first: every title, name and tooltip below is built in the user's language (fixed once built: a change makes them again)
@@ -266,7 +261,7 @@ def _run(context) -> None:
         ribbon_module.before_command = sync_hub
         _hub_languages = HubLanguages()
         sync_hub()   # the settings are those of the hub that is open now, and so are the languages it shares
-        roles = register_actions(bridge, config, auth, FileDialogs(_ui), badge, JobAlerts(_ui, _tasks), _tasks.post, _hub_languages)
+        register_actions(bridge, config, auth, FileDialogs(_ui), badge, JobAlerts(_ui, _tasks), _tasks.post, _hub_languages)
         register_language_actions(bridge, _push_to_panels, _rebuild_for_language)
 
         _palette_host = PaletteHost(_ui, bridge, SETTINGS_PALETTE_ID, settings_title(), "settings")
@@ -274,8 +269,7 @@ def _run(context) -> None:
         _publish_host = PaletteHost(_ui, bridge, PUBLISH_PALETTE_ID, publish_title(), "publish", False, PUBLISH_WIDTH, PUBLISH_HEIGHT)
         _jobs_host = PaletteHost(_ui, bridge, JOBS_PALETTE_ID, jobs_title(), "jobs", False, JOBS_WIDTH, JOBS_HEIGHT)
         _item_host = PaletteHost(_ui, bridge, ITEM_PALETTE_ID, item_title(), "item", True, ITEM_WIDTH, ITEM_HEIGHT)
-        _progress_host = PaletteHost(_ui, bridge, UPLOAD_PROGRESS_PALETTE_ID, upload_title(), "progress", False, UPLOAD_PROGRESS_WIDTH, UPLOAD_PROGRESS_HEIGHT)
-        _item_panel = ItemPanel(_ui, _tasks, _item_host, bridge, config, auth, _progress_host, _publish_host.show)
+        _item_panel = ItemPanel(_ui, _tasks, _item_host, bridge, config, auth, _publish_host.show)
         _export_host = PaletteHost(_ui, bridge, EXPORT_PALETTE_ID, export_title(), "export", False, EXPORT_WIDTH, EXPORT_HEIGHT)
         _export_dialog = ExportDialog(_export_host, bridge, _tasks, config, auth, _item_panel.exporter)
         _product_host = PaletteHost(_ui, bridge, PRODUCT_PALETTE_ID, products_title(), "products", True, PRODUCT_WIDTH, PRODUCT_HEIGHT)
@@ -377,8 +371,6 @@ def stop(context) -> None:
             _palette_host.dispose()
         if _publish_host:
             _publish_host.dispose()
-        if _progress_host:
-            _progress_host.dispose()
         if _export_host:
             _export_host.dispose()
         if _jobs_host:

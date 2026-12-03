@@ -1,17 +1,14 @@
 """Palette actions for reading and saving settings."""
 
-from dataclasses import asdict
 from typing import Any, Callable, Dict, Optional
 
 from ...config.config_service import ConfigService
 from ...config.export_models import ExportSettings
 from ...core.i18n import t
-from ...config.models import MODE_COMPANY, MODE_LOCAL, ConnectionSettings
+from ...config.models import ConnectionSettings
 from ...config.problems import problem_payload
 from ...config.workspace_models import WorkspaceSettings, catalog
 from ..message_bridge import MessageBridge
-
-MODES = (MODE_LOCAL, MODE_COMPANY)
 
 
 def hub_changed() -> str:
@@ -22,13 +19,10 @@ def settings_payload(config: ConfigService) -> Dict[str, Any]:
     """Everything the panel needs to fill its forms."""
     cfg = config.config
     return {
-        "mode": cfg.mode,
         "local": cfg.local.to_dict(),
         "workspaces": cfg.workspaces.to_dict(),
         "exports": cfg.exports.to_dict(),
         "catalog": catalog(),
-        "company_source": cfg.company_source,
-        "shared": asdict(config.shared_status),
         "callback_url": cfg.local.callback_url,
         "hub": {"id": config.hub_id, "name": config.hub_name},   # the settings are those of this hub
         "hub_file": cfg.hub_file,   # the Configuration File in the Hub they were taken from, if they were
@@ -71,15 +65,10 @@ def save_settings(config: ConfigService, payload: Dict[str, Any], is_member: Cal
     if str(payload.get("hub_id") or "") != config.hub_id:
         raise ValueError(hub_changed())
     current = config.config
-    mode = str(payload.get("mode") or current.mode)
-    if mode not in MODES:
-        raise ValueError(t("app.settings_bad_mode", mode=mode))
     local, workspaces, exports = (_section(payload, key) for key in ("local", "workspaces", "exports"))
     problems = config.update(
-        mode,
         ConnectionSettings.from_dict(local) if local is not None else current.local,
         _keep_make_buy(workspaces, current.workspaces, is_member) if workspaces is not None else current.workspaces,
-        str(payload.get("company_source", current.company_source)).strip(),
         ExportSettings.from_dict(exports) if exports is not None else None)   # None keeps the export settings as they are
     if problems:
         return {"problems": problem_payload(problems)}   # the panel marks the fields they are in and lists them

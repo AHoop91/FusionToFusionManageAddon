@@ -19,23 +19,6 @@
     return text !== '' && isFinite(n) ? String(n) : text;
   }
 
-  /** The quantity a line will have once published: the design's, or Fusion Manage's for a line only it has. */
-  function quantityOf(item) {
-    return item.status === 'extra' ? item.fm.quantity : item.design.quantity;
-  }
-
-  /** A line in both the design and Fusion Manage whose quantity to publish is not Fusion Manage's. */
-  function quantityDiffers(item) {
-    return ['match', 'changed', 'extra'].includes(item.status) && Number(quantityOf(item)) !== Number(item.fm.quantity);
-  }
-
-  /** The status a line shows: a match whose quantity differs from Fusion Manage's is an update, an update whose quantity does not is a match. */
-  function statusOf(item) {
-    if (item.status === 'match' && quantityDiffers(item)) return 'changed';
-    if (item.status === 'changed' && !quantityDiffers(item)) return 'match';
-    return item.status;
-  }
-
   /** The component a line stands for, in the form publish.js opens: the design itself, or a BOM line. */
   function rootComponent(root) {
     return { id: root.component_id || '', root: true, item_number: root.item_number, part_number: root.part_number, description: root.description,
@@ -146,8 +129,5 @@
     return items;
   }
 
-  ns.bomModel = {
-    quantityOf: quantityOf, quantityDiffers: quantityDiffers, statusOf: statusOf, rootComponent: rootComponent, lineComponent: lineComponent,
-    buildItems: buildItems,
-  };
+  ns.bomModel = { rootComponent: rootComponent, lineComponent: lineComponent, buildItems: buildItems };
 })(window.MfgUi);

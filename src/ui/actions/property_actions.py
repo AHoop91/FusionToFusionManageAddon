@@ -2,7 +2,6 @@
 
 from typing import Any, Callable, Dict
 
-from ...config.config_service import CompanyModeUnavailable
 from ...core.i18n import t
 from ...core.logging_setup import get_logger
 from ...fusion_mfg.fusion_graphql_client import FusionGraphQlClient
@@ -43,8 +42,6 @@ def register_property_actions(bridge: MessageBridge, hub_name: Callable[[], str]
     def list_custom_properties(_payload: Dict[str, Any]) -> Dict[str, Any]:
         try:
             return reads.start(prepare)
-        except CompanyModeUnavailable as exc:
-            return reads.failure(str(exc))
         except Exception as exc:  # noqa: BLE001 - what Fusion says when no hub is open, or there is no Fusion to ask
             log.exception("Could not start the custom property load")
             return reads.failure(t("app.no_active_hub", reason=exc))

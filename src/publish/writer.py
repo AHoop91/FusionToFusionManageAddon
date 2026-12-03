@@ -42,6 +42,7 @@ class PublishFolder:
         self.entries: List[Dict[str, Any]] = []
         self.items: Dict[str, Dict[str, str]] = {}   # item number -> {"id", "state", "request"}: what sending needs to find each item
         self._used: Set[str] = set()   # the folder names given to items, in lower case (a name is one on a filesystem that ignores case)
+        self._used_boms: Set[str] = set()   # the same, of the files of the Bill of Materials requests
         self._lock = threading.Lock()
 
     @staticmethod
@@ -56,16 +57,24 @@ class PublishFolder:
                 continue
         raise FileExistsError(t("run.folder_too_many", name=name, parent=parent))
 
-    def item_dir(self, number: str) -> str:
-        """Folder of one item, unique within the run even when two numbers make the same name, or one is named like the other's number."""
-        name = safe_name(number)
+    def _claim(self, name: str, used: Set[str]) -> str:
+        """``name``, or the first of ``name_2``, ``name_3`` ... that ``used`` does not hold (it holds names in lower case); the name given is then held."""
         with self._lock:
             candidate, count = name, 1
-            while candidate.lower() in self._used:
+            while candidate.lower() in used:
                 count += 1
                 candidate = f"{name}_{count}"
-            self._used.add(candidate.lower())
-        return os.path.join("items", candidate)
+            used.add(candidate.lower())
+        return candidate
+
+    def item_dir(self, number: str) -> str:
+        """Folder of one item, unique within the run even when two numbers make the same name, or one is named like the other's number."""
+        return os.path.join("items", self._claim(safe_name(number), self._used))
+
+    def bom_file(self, parent: str) -> str:
+        """File of one parent's Bill of Materials requests, unique within the run for the same reasons as ``item_dir``: parents whose numbers
+        make the same name (``A/B`` and ``A_B``, or numbers that differ in case) would write one file, and the later would replace the earlier."""
+        return os.path.join("bom", self._claim(safe_name(parent), self._used_boms) + ".bom.request.json")
 
     def path_of(self, relative: str) -> str:
         """The full path of a file of the run (``relative`` to its folder), with the folders to it made."""

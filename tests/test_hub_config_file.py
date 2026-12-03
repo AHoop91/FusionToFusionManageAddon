@@ -8,7 +8,7 @@ import unittest
 from src.config.config_envelope import FORMAT_ID, FORMAT_VERSION, MAX_CONFIG_BYTES, ConfigTransferError, parse_envelope
 from src.config.config_service import ConfigService
 from src.config.config_transfer import config_file_bytes, config_from_hub_file
-from src.config.models import MODE_LOCAL, AppConfig, ConnectionSettings
+from src.config.models import AppConfig, ConnectionSettings
 
 HUB_A, HUB_B = "a.hub-a", "a.hub-b"
 
@@ -58,7 +58,7 @@ class SavedFileTests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         admin = ConfigService(os.path.join(folder.name, "config.json"), hub_aware=True)
         admin.use_hub(HUB_A, "Hub A")
-        admin.update(MODE_LOCAL, ConnectionSettings(client_id="admins-client", tenant="acme"), admin.config.workspaces, "")
+        admin.update(ConnectionSettings(client_id="admins-client", tenant="acme"), admin.config.workspaces)
         saved = config_file_bytes(admin)
         self.assertEqual(config_from_hub_file(saved, HUB_A, "Hub A").local.tenant, "acme")
         with self.assertRaises(ConfigTransferError):
@@ -75,7 +75,7 @@ class ApplyTests(unittest.TestCase):
         self.ref = {"project_id": "p", "item_id": "i", "name": "config.json", "read_at": "2026-10-19T10:00:00"}
 
     def test_the_tenant_comes_from_the_file_and_the_sign_in_stays_the_users(self):
-        self.service.update(MODE_LOCAL, ConnectionSettings(client_id="my-client", tenant="old"), self.service.config.workspaces, "")
+        self.service.update(ConnectionSettings(client_id="my-client", tenant="old"), self.service.config.workspaces)
         imported = config_from_hub_file(file_bytes(tenant="acme", client_id="admins-client"), HUB_A, "Hub A")
         self.assertEqual(self.service.apply_hub_file(imported, self.ref), [])
         local = self.service.config.local
@@ -83,7 +83,7 @@ class ApplyTests(unittest.TestCase):
         self.assertEqual(self.service.config.hub_file["name"], "config.json")
 
     def test_the_file_it_came_from_outlasts_a_restart(self):
-        self.service.update(MODE_LOCAL, ConnectionSettings(client_id="my-client"), self.service.config.workspaces, "")
+        self.service.update(ConnectionSettings(client_id="my-client"), self.service.config.workspaces)
         self.service.apply_hub_file(config_from_hub_file(file_bytes(), HUB_A, "Hub A"), self.ref)
         again = ConfigService(self.path, hub_aware=True)
         again.use_hub(HUB_A, "Hub A")
@@ -91,14 +91,14 @@ class ApplyTests(unittest.TestCase):
 
     def test_what_the_hub_said_of_the_file_outlasts_a_restart(self):
         ref = dict(self.ref, project_name="Resources", modified="2026-10-27T14:20:25", modified_by="Fabio", version="2")
-        self.service.update(MODE_LOCAL, ConnectionSettings(client_id="my-client"), self.service.config.workspaces, "")
+        self.service.update(ConnectionSettings(client_id="my-client"), self.service.config.workspaces)
         self.service.apply_hub_file(config_from_hub_file(file_bytes(), HUB_A, "Hub A"), ref)
         again = ConfigService(self.path, hub_aware=True)
         again.use_hub(HUB_A, "Hub A")
         self.assertEqual(again.config.hub_file, ref)
 
     def test_only_the_hub_that_read_the_file_has_it(self):
-        self.service.update(MODE_LOCAL, ConnectionSettings(client_id="my-client"), self.service.config.workspaces, "")
+        self.service.update(ConnectionSettings(client_id="my-client"), self.service.config.workspaces)
         self.service.apply_hub_file(config_from_hub_file(file_bytes(), HUB_A, "Hub A"), self.ref)
         self.service.use_hub(HUB_B, "Hub B")
         self.assertIsNone(self.service.config.hub_file)
@@ -117,9 +117,9 @@ class ApplyTests(unittest.TestCase):
         self.assertIsNone(self.service.config.hub_file)
 
     def test_saving_by_hand_forgets_the_file(self):
-        self.service.update(MODE_LOCAL, ConnectionSettings(client_id="my-client"), self.service.config.workspaces, "")
+        self.service.update(ConnectionSettings(client_id="my-client"), self.service.config.workspaces)
         self.service.apply_hub_file(config_from_hub_file(file_bytes(), HUB_A, "Hub A"), self.ref)
-        self.service.update(MODE_LOCAL, ConnectionSettings(client_id="my-client", tenant="mine"), self.service.config.workspaces, "")
+        self.service.update(ConnectionSettings(client_id="my-client", tenant="mine"), self.service.config.workspaces)
         self.assertIsNone(self.service.config.hub_file)
 
 

@@ -81,6 +81,17 @@ class FolderTests(unittest.TestCase):
         self.assertEqual(len({d.lower() for d in dirs}), 3)
         self.assertEqual(dirs[:2], [os.path.join("items", "X"), os.path.join("items", "X_2")])
 
+    def test_the_bom_files_of_parents_are_one_each_even_when_numbers_make_the_same_name(self):
+        folder = PublishFolder(self.parent, "R")
+        files = [folder.bom_file(number) for number in ("A/B", "A:B", "a/b")]
+        self.assertEqual(files, [os.path.join("bom", "A_B.bom.request.json"), os.path.join("bom", "A_B_2.bom.request.json"),
+                                 os.path.join("bom", "a_b_3.bom.request.json")])
+
+    def test_the_first_bom_file_of_a_number_is_named_by_it_and_is_not_held_up_by_an_item_folder_of_that_number(self):
+        folder = PublishFolder(self.parent, "R")
+        self.assertEqual(folder.item_dir("A"), os.path.join("items", "A"))
+        self.assertEqual(folder.bom_file("A"), os.path.join("bom", "A.bom.request.json"))   # a file in another folder: no clash with items/A
+
     def test_threads_asking_for_the_same_item_are_each_given_a_folder_of_their_own(self):
         folder, given = PublishFolder(self.parent, "R"), []
 

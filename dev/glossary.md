@@ -8,7 +8,7 @@ Paths are under `src/`. A "worker thread" means a thread of our own, never Fusio
 
 | I need to | Use | Where | Note |
 | --- | --- | --- | --- |
-| Call the Fusion Manage REST API (read, write, download, upload) | `FmClient` (`get_json`, `get_bytes`, `put_bytes`, `send_json`); `FmApiError` for a failure. A read is tried up to 3 times on 429, 502, 503, 504 or no answer; a write is tried again only on 429. Both wait as `Retry-After` says, else exponentially with jitter. A write with no answer or a 5xx is never sent again by the client: `FmApiError.outcome_unknown` says so, and a publish resolves it (see `publish/sender.py`) | `fm/client.py` | |
+| Call the Fusion Manage REST API (read, write, download, upload) | `FmClient` (`get_json`, `get_bytes`, `put_bytes`, `send_json`); `FmApiError` for a failure. A read is tried up to 3 times on 429, 502, 503, 504 or no answer; a write is tried again only on 429. Both wait as `Retry-After` says, else exponentially with jitter. A write with no answer or a 5xx is never sent again by the client: `FmApiError.outcome_unknown` says so, and a publish resolves it (see `publish/sender.py`). A write that was never made because an item it names is not there is a `NotSent` (an `FmApiError` whose `outcome_unknown` is False), so a row does not say it "may have been done" | `fm/client.py` | |
 | Log an API call without its content | `get_logger`; for an answer or request `describe_body`, `endpoint`, `new_request_id`; for a body that only a verbose log may hold `log_body`; `ALLOWED_FIELDS` is the allowlist of codes. An error with a `log_text` (`FmApiError`, `MfgApiError`) is logged as that, not as its message | `core/logging_setup.py` | |
 | Wait before trying a request again | `backoff.delay(attempt, retry_after)`, `backoff.retry_after(headers)` | `core/backoff.py` | |
 | Take an id or the last part off an API link | `last_segment`, `id_of` | `fm/client.py` | |
@@ -73,7 +73,7 @@ Paths are under `src/`. A "worker thread" means a thread of our own, never Fusio
 | Get the item number of a component or the design | `ItemNumbers.resolve` | `ui/item_numbers.py` | [finding-items.md](finding-items.md) |
 | Find which design is open, as the Data Model knows it | `design_ref`, `active_design_ref`, `component_ref` | `ui/item_numbers.py`, `ui/actions/design_ref.py` | |
 | List a hub's properties for field mapping | `PropertyService.list_properties` | `fusion_mfg/properties.py` | |
-| Find a hub's id, or the user's role in it | `read_hub_id`, `read_hub_role`, `HubRoles.is_admin` | `fusion_mfg/`, `ui/actions/hub_actions.py` | [permissions.md](permissions.md) |
+| Find a hub's id, or the user's role in it | `read_hub_id`, `read_hub_role`, `HubRoles.get` | `fusion_mfg/`, `ui/actions/hub_actions.py` | [permissions.md](permissions.md) |
 | Browse a hub's projects and folders, or read a file in a hub | `FusionHubFiles` (Fusion's main thread) | `fusion_mfg/fusion_hub_files.py` | |
 | Get mass, volume or size of a component | `parse_physical`, `physical.py` | `fusion_mfg/physical.py` | |
 | Convert a unit (raises `UnitConflict` when the field cannot take it; the preview marks converted rows and flags conflicts) | `convert`, `UnitConflict` | `core/units.py` | |
@@ -107,7 +107,7 @@ Paths are under `src/`. A "worker thread" means a thread of our own, never Fusio
 | Load, save or resolve the configuration | `ConfigService` | `config/config_service.py` |
 | Model a workspace's settings (kinds, mappings, required permissions) | `WorkspaceConfig`, `WorkspaceKind` | `config/workspace_models.py` |
 | Say which field is Make or buy, its two values, the source link field, the suffix of a bought item's number and (optionally) the exact fields it copies (`skip_fields`, the unticked ones of a checklist by form section; none = every field the form holds) | `MakeBuyConfig` (`WorkspaceConfig.make_buy`, Items kind), checked by its `problems` and by `_filled_twice`; edited in the Make or buy section of the Items card (`ns.makeOrBuy.buildSection`: field and source pickers, Make and Buy value pickers that are the options of the field, suffix input; its problems are found by `findMakeBuy` in `validation.js`) | `config/workspace_models.py`, `settings/js/make-or-buy.js`, `settings/js/workspaces.js`, `settings/js/validation.js` | [publish-item-flow.md](publish-item-flow.md) |
-| Share settings through the hub or a network path | `config_transfer.py`, `shared_config.py`, `config_envelope.py` | `config/` |
+| Share settings through the hub (the Configuration File a Hub Admin stores and a member reads) | `config_transfer.py`, `config_envelope.py` | `config/` |
 | Know the hub, tenant and workspace a piece of work is under | `HubContext` | `config/hub_context.py` |
 | Report a problem in the settings with where it is | `Problem`, `problem_payload` | `config/problems.py` |
 | Keep and switch the language | `core/i18n.py`, `config/language_setting.py`, `config/hub_languages.py`, `core/language_check.py` | |

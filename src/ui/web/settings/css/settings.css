@@ -94,7 +94,7 @@
 /* ---- Connection tab: the callback URL to copy ---- */
 .url-box { flex: 1; min-width: 0; padding: 6px 8px; overflow-wrap: anywhere; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); }
 
-/* ---- Shared Configuration lock ------------------------------------------ */
+/* ---- The lock on a hub member's settings ---------------------------------- */
 /* Fieldsets used only to disable a group of controls at once. */
 .lockable { min-width: 0; margin: 0; padding: 0; border: 0; }
 .lockable:disabled { opacity: 0.6; }

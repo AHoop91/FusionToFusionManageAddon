@@ -349,12 +349,12 @@ class StepsTests(RunTestCase):
             run._steps()
         send.assert_not_called()
 
-    def test_a_cancelled_run_writes_and_sends_no_bom(self):
+    def test_a_cancelled_run_writes_the_bom_requests_so_a_retry_has_them_but_sends_none(self):
         run = self.run_of(send=True)
         run.cancelled = True
         with mock.patch.object(PublishRun, "_write_boms") as write, mock.patch.object(PublishRun, "_send_boms") as send:
             run._steps()
-        write.assert_not_called()
+        write.assert_called_once()
         send.assert_not_called()
 
     def test_the_sections_are_read_while_the_item_numbers_are_checked_not_before_them(self):

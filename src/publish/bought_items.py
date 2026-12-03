@@ -24,7 +24,6 @@ from ..config.workspace_models import MakeBuyConfig, WorkspaceConfig
 from ..core.i18n import t
 from ..core.logging_setup import get_logger
 from ..fm.client import WORKSPACES, FmApiError, FmClient
-from ..fm.components import number_matches
 from ..fm.item_view import load_image
 from ..fm.items import ItemService, display_text
 from ..fm.mbom import MbomService

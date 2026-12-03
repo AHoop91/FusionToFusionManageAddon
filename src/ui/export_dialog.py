@@ -89,7 +89,7 @@ class ExportDialog:
 
     def _setup(self) -> Tuple[Dict[str, str], Optional[HubContext]]:
         """For each destination, why it cannot be used until something is set up ("" when nothing is missing), and the context that says so.
-        Settings that cannot be read (Shared Configuration) are the reason of both, with no context. Needs no call to Fusion Manage. UI thread."""
+        Settings that cannot be read are the reason of both, with no context. Needs no call to Fusion Manage. UI thread."""
         context, reason = self._contexts.attempt()
         if context is None:
             return {key: reason for key in (ITEM, COMPONENT)}, None

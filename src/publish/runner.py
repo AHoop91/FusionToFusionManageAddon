@@ -43,7 +43,7 @@ from .sender import Dispatcher, cut_off_text, was_cancelled
 from .shared_numbers import shared_key, shared_numbers, shared_reason
 from .states import CANCELLED, DONE, ERROR, RUNNING
 from .thumbnail import clear_white_background
-from .writer import FAILED, OK, SKIPPED, PublishFolder, safe_name
+from .writer import FAILED, OK, SKIPPED, PublishFolder
 
 log = get_logger("publish")
 
@@ -158,8 +158,7 @@ class PublishRun(JobState):
                 self._field_sections = sections.result()   # an error here stops the run before anything is written, as it did before
             self._set(stage=ITEMS)
             list(pool.map(self._prepare, self.job["items"]))
-        if not self.cancelled:
-            self._write_boms()
+        self._write_boms()   # a cancelled run too: a retry sends the folder, and a Bill of Materials that is not in it is never sent
         log.info("Prepared %d item(s) in %.1fs", len(self.job["items"]), time.monotonic() - started)
         if self.sends and not self.cancelled:
             self._send_boms()   # only now: every item has been created or updated
@@ -421,9 +420,8 @@ class PublishRun(JobState):
     def _write_boms(self) -> None:
         """Write each parent's Bill of Materials requests to the folder."""
         for parent, lines in self._bom_requests.items():
-            relative = os.path.join("bom", safe_name(parent) + ".bom.request.json")
             self.folder.record(parent, "bom requests", OK, t("run.bom_requests_written", count=len(lines)),
-                               self.folder.write_json(relative, {"parent": parent, "requests": lines}))
+                               self.folder.write_json(self.folder.bom_file(parent), {"parent": parent, "requests": lines}))
         if not self._bom_requests:
             self.folder.record(self.job.get("root_number", ""), "bom requests", SKIPPED, t("run.bom_no_changes"))
 

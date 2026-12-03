@@ -8,12 +8,8 @@ from unittest import mock
 
 from src.auth import token_store
 from src.config import config_service
-from src.config.config_envelope import ConfigTransferError
-from src.config.shared_config import clean_source, read_shared
 from src.core import logging_setup, paths
 from src.ui import item_numbers
-
-NOT_ABSOLUTE_ENGLISH = r"The shared configuration file must be given as a full path, such as C:\Share\config.json or \\server\share\config.json."
 
 
 @mock.patch.object(paths.sys, "platform", "win32")
@@ -91,18 +87,3 @@ class LogDirectoryTests(unittest.TestCase):
                 mock.patch.object(logging_setup, "log_dir", side_effect=paths.DataDirError("no")), \
                 mock.patch.object(logging_setup.os, "makedirs"):
             self.assertEqual(logging_setup.log_directory(), os.path.join(paths.temp_dir(), "logs"))
-
-
-class SharedSourceTests(unittest.TestCase):
-    def test_nothing_in_the_path_is_expanded(self):
-        with mock.patch.dict(os.environ, {"SOMEWHERE": r"C:\Elsewhere"}):
-            self.assertEqual(clean_source(r' "%SOMEWHERE%\a.json" '), r"%SOMEWHERE%\a.json")
-            self.assertEqual(clean_source("~/a.json"), "~/a.json")
-
-    def test_a_path_that_is_not_full_is_refused_before_it_is_read(self):
-        for source in ("a.json", r"~\a.json", r"%APPDATA%\a.json", r"..\a.json"):
-            with mock.patch("src.config.shared_config.read_envelope") as read:
-                with self.assertRaises(ConfigTransferError) as caught:
-                    read_shared(source)
-                self.assertEqual(str(caught.exception), NOT_ABSOLUTE_ENGLISH)
-                read.assert_not_called()

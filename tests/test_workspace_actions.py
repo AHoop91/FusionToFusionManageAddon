@@ -4,7 +4,6 @@ import threading
 import unittest
 from unittest import mock
 
-from src.config.config_service import CompanyModeUnavailable
 from src.config.workspace_models import ITEMS_KIND
 from tests.without_fusion import fusion_modules_stubbed
 
@@ -54,13 +53,6 @@ class ChecksTests(unittest.TestCase):
         answer = self.checks.start({"kind": "nonsense", "workspace_id": "1"})
         self.assertEqual((answer["valid"], answer["pending"], answer["message"]), (False, False, "Unknown workspace type."))
         self.assertEqual(self.queued, [])
-
-    def test_company_mode_being_unavailable_is_told_in_the_reply(self):
-        self.make_client.side_effect = CompanyModeUnavailable("no company mode")
-        answer = self.checks.start({"kind": ITEMS_KIND, "workspace_id": "1"})
-        self.assertEqual((answer["valid"], answer["message"]), (False, "no company mode"))
-        self.assertEqual(self.queued, [])
-        self.assertEqual(self.checks.status({"kind": ITEMS_KIND})["message"], "No validation is running.")
 
     def test_a_failed_check_is_told_with_why(self):
         self.service.return_value.validate.side_effect = RuntimeError("down")
@@ -137,12 +129,6 @@ class RegisteredActionsTests(unittest.TestCase):
         self.finish()
         done = self.call("list_workspaces_status")["result"]
         self.assertEqual((done["ok"], done["message"], done["workspaces"]), (False, "down", []))
-
-    def test_company_mode_being_unavailable_is_told_in_the_listing_reply(self):
-        self.config.effective_settings.side_effect = CompanyModeUnavailable("no company mode")
-        result = self.call("list_workspaces")["result"]
-        self.assertEqual((result["ok"], result["message"], result["workspaces"]), (False, "no company mode", []))
-        self.assertEqual(self.queued, [])
 
     def test_asking_for_the_list_again_while_it_is_read_starts_no_second_read(self):
         self.call("list_workspaces")

@@ -74,6 +74,15 @@ class FmApiError(Exception):
         return self.status == NO_RESPONSE or self.status >= 500
 
 
+class NotSent(FmApiError):
+    """A write that was never made, because something it needs is known to be missing (an item it names was not created, or is not there).
+    Nothing was done, so there is nothing to find out: unlike the error of a request that got no answer, its ``outcome_unknown`` is False."""
+
+    @property
+    def outcome_unknown(self) -> bool:
+        return False
+
+
 def _readable(payload: Optional[bytes]) -> str:
     """A request body for the log with each embedded file (a ``data:`` uri) cut to its start, so the fields can be read."""
     return _DATA_URI.sub(lambda match: match.group(0)[:EMBEDDED_FILE_LOG_CHARS] + "...", (payload or b"").decode("utf-8", "replace"))

@@ -159,18 +159,14 @@ class PublishingBigAndOddStructuresTests(unittest.TestCase):
 
 class TheFilesOfParentsWhoseNumbersMakeTheSameNameTests(RunTestCase):
     def test_every_parent_keeps_its_own_bom_request_file(self):
-        parents = ["A/B", "A_B", "a_b"]   # the same file name on Windows: the folder of an item is made unique, a parent's BOM file is not
+        """Parents whose numbers differ only in characters a file name cannot hold (``A/B`` and ``A_B``) or in case make the same file name:
+        ``PublishFolder.bom_file`` numbers them, as ``item_dir`` does, so none replaces another's file and Retry, which sends the folder, sends
+        every parent's Bill of Materials."""
+        parents = ["A/B", "A_B", "a_b"]   # the same file name on Windows
         run = self.run_of(operations=[remove(p, "X", 1, str(i)) for i, p in enumerate(parents)])
         run._write_boms()
         self.folder.save_manifest({"root": "R", "workspace_id": "57", "tenant": "acme"})
         self.assertEqual(sorted(b["parent"] for b in load_plan(self.folder.path)["boms"]), sorted(parents))
-
-    test_every_parent_keeps_its_own_bom_request_file = unittest.expectedFailure(test_every_parent_keeps_its_own_bom_request_file)
-    test_every_parent_keeps_its_own_bom_request_file.__doc__ = (
-        "KNOWN BUG, found by this test: ``PublishRun._write_boms`` names a parent's file by ``safe_name(parent)`` alone, so parents whose "
-        "numbers differ only in characters a file name cannot hold (``A/B`` and ``A_B``) or in case write the same file and the later one "
-        "replaces the earlier. The run itself sends from memory and is not affected; Retry, which sends the folder, silently never sends "
-        "the lost parent's Bill of Materials. ``PublishFolder.item_dir`` already makes its names unique. Fix the same way.")
 
     def test_each_items_folder_is_unique_even_when_its_name_is_not(self):
         folder = PublishFolder(self.folder.path, "R2")

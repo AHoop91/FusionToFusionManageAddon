@@ -3,8 +3,8 @@
 import threading
 from typing import Any, Dict, Set, Tuple
 
-from ...auth.auth_service import STATE_ERROR, STATE_SIGNED_OUT, STATE_SIGNING_IN, AuthService
-from ...config.config_service import CompanyModeUnavailable, ConfigService
+from ...auth.auth_service import STATE_SIGNED_OUT, STATE_SIGNING_IN, AuthService
+from ...config.config_service import ConfigService
 from ...config.models import ConnectionSettings
 from ...fm.client import FmClient
 from ...fm.profile import ProfileService
@@ -80,11 +80,7 @@ class ProfileReads:
                 self._kept.put(key, profile)
             self._done[key] = profile
             self._running.discard(key)
-        try:
-            current = self._key(self._config.effective_settings())
-        except CompanyModeUnavailable:
-            return
-        if current == key:   # not if the sign-in settings or the sign-in changed while it was read
+        if self._key(self._config.effective_settings()) == key:   # not if the sign-in settings or the sign-in changed while it was read
             self._bridge.push(PROFILE_ACTION, profile)
 
 
@@ -93,10 +89,7 @@ def register_auth_actions(bridge: MessageBridge, config: ConfigService, auth: Au
     profiles = ProfileReads(bridge, config, auth)
 
     def auth_status(_payload: Dict[str, Any]) -> Dict[str, Any]:
-        try:
-            return auth.status(config.effective_settings())
-        except CompanyModeUnavailable as exc:
-            return {"state": STATE_ERROR, "error": str(exc)}
+        return auth.status(config.effective_settings())
 
     def auth_login(_payload: Dict[str, Any]) -> Dict[str, Any]:
         auth.start_login(config.effective_settings())

@@ -38,7 +38,7 @@ button:hover {{ background: #0579b0; }}
 </style></head><body><div class="card">
 <div class="icon">{icon}</div><h1>{title}</h1><p>{text}</p>{detail}
 <button type="button" onclick="window.close()">{close}</button>
-</div><script>{script}</script></body></html>"""
+</div></body></html>"""
 
 
 def _page(ok: bool, error: str = "") -> bytes:
@@ -47,13 +47,11 @@ def _page(ok: bool, error: str = "") -> bytes:
         title, icon, colour = t("data.auth_page_received"), "&#10003;", "#2e7d32"
         text = t("data.auth_page_received_text")
         detail = ""
-        script = ""
     else:
         title, icon, colour = t("data.auth_page_failed"), "!", "#c62828"
         text = t("data.auth_page_failed_text")
         detail = '<div class="detail">' + html.escape(error) + "</div>" if error else ""
-        script = ""
-    return _PAGE.format(title=title, icon=icon, colour=colour, text=text, close=t("data.auth_page_close"), detail=detail, script=script).encode("utf-8")
+    return _PAGE.format(title=title, icon=icon, colour=colour, text=text, close=t("data.auth_page_close"), detail=detail).encode("utf-8")
 
 
 OAUTH_ERROR = re.compile(r"[a-z_]{1,40}")   # the codes RFC 6749 gives an authorization error (``access_denied``, ``invalid_scope`` ...)

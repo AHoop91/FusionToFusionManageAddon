@@ -80,7 +80,7 @@ class HubRoles:
         """What can be said without starting a read (the lock is held), or None when a read is to be started."""
         now = self._clock()
         kept = self._kept.get(key)
-        if kept and now - kept[1] < KEPT_SECONDS and not refresh:   # a refresh reads again, but the old answer stays for is_admin until the new one is in
+        if kept and now - kept[1] < KEPT_SECONDS and not refresh:   # a refresh skips the kept answer and reads again
             return _answer(kept[0])
         if key in self._running:
             return {"state": PENDING, "role": ""}
@@ -88,24 +88,6 @@ class HubRoles:
         if failed_at is not None and now - failed_at < RETRY_AFTER_SECONDS:
             return _answer(ROLE_UNKNOWN)
         return None
-
-    def is_admin(self) -> bool:
-        """Is the user a Hub Admin of the active hub, as last read? False when the role is not known (yet) or a member's. An answer older than
-        ``KEPT_SECONDS`` still counts (the panel can stay open longer than that, and refusing an admin for it is wrong) while a read in the
-        background makes it fresh; it never waits for the network itself."""
-        key = self._key()
-        if key is None:
-            return False
-        with self._lock:
-            kept = self._kept.get(key)
-            admin = bool(kept and kept[0].known and kept[0].admin)
-            old = bool(kept and self._clock() - kept[1] >= KEPT_SECONDS)
-        if admin and old:
-            self.get()   # starts the read again, and answers at once
-        if not admin:
-            with self._lock:
-                log.info("Not confirmed as a Hub Admin: asked for %r, roles read for %r", key, sorted(self._kept))
-        return admin
 
     def _data_model_hub_id(self, client: FusionGraphQlClient, fusion_hub_id: str, hub_name: str) -> str:
         """The Data Model's id of the hub, asked for once."""

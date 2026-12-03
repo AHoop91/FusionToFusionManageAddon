@@ -1,11 +1,11 @@
 """(UI layer, with the use case it starts.) Make a file from the open document and attach it to a Fusion Manage item (a new version when the file is there already).
 
 What file is made is an ``UploadJob``: a STEP file of a design, or a PDF, DWG or DXF of a drawing. It starts from the Actions menu of the
-Item panel (the item shown), from the right-click menu (the item of a number) or from the Export window (the item or the component of
-a number). The file is made on Fusion's UI thread; finding the item and the upload run on a worker thread. Each upload (and each look
+Item panel (the item shown) or from the Export window (the item or the component of a number; the right-click menu and the ribbon open
+that window). The file is made on Fusion's UI thread; finding the item and the upload run on a worker thread. Each upload (and each look
 at what it would do) is made under one ``HubContext``, taken when it is asked for: a hub or setting changed meanwhile does not reach it. How far it has got is kept
 in ``status``, and pushed to the pages (``upload_status``) each time it changes; a page also asks for it now and then, in case a push
-is missed. The Item panel shows it over itself, and the others start in a small window of their own.
+is missed. The Item panel and the Export window each show it over themselves.
 """
 
 import json
@@ -83,11 +83,11 @@ class _Located(NamedTuple):
 
 
 class AttachmentUpload:
-    """One upload at a time, from the Item panel, the right-click menu or the ribbon."""
+    """One upload at a time, from the Item panel or the Export window."""
 
-    # Ten parameters: the add-in's services, each given once by ``ItemPanel``, the only caller. They are the whole of what an upload needs to
+    # Nine parameters: the add-in's services, each given once by ``ItemPanel``, the only caller. They are the whole of what an upload needs to
     # reach Fusion and Fusion Manage; a bundle would only be another name for the list.
-    def __init__(self, ui: adsk.core.UserInterface, tasks: UiThread, host: PaletteHost, window: PaletteHost,
+    def __init__(self, ui: adsk.core.UserInterface, tasks: UiThread, host: PaletteHost,
                  config: ConfigService, auth: AuthService, reload: Callable[[], None],
                  announce: Optional[Callable[[Dict[str, Any]], None]] = None, choices: Optional[ItemChoices] = None, *,
                  records: Callable[[DesignRef, str, Optional[CancelToken]], str]) -> None:
@@ -95,7 +95,6 @@ class AttachmentUpload:
         self._records = records   # the API link of the Components record of a part of a design, from the Data Model (``ItemNumbers.record_link``)
         self._tasks = tasks
         self._host = host   # the Item panel: it shows the green tick, and the progress of an upload started in it
-        self._window = window   # the small progress window of an upload started elsewhere
         self._contexts = HubContexts(config, auth.session)
         self._auth = auth
         self._reload = reload   # read the item shown again (its tab counts change)
@@ -104,7 +103,6 @@ class AttachmentUpload:
         self._lock = threading.Lock()
         self._components = TtlCache(60)   # (workspace id, item id) of a component's record by (stamp, item number), found ahead of an export
         self._status: Dict[str, Any] = {"active": False}   # when over, with the ``result`` of the last one: ``ok`` and a ``message``
-        self._window_open = False   # the progress window is shown; only the UI thread changes it
         self._in_window = False   # the upload on show is one the Export window follows: its end is told to the window, not in a message box (under ``_lock``)
 
     # ---- Starting -------------------------------------------------------------------
@@ -118,24 +116,6 @@ class AttachmentUpload:
             return {"started": False, "busy": True}
         self._tasks.post(lambda: self._make(job, context, _Located(workspace_id, item_id), subject))   # after this call returns, so the page is not left waiting
         return {"started": True}
-
-    def from_number(self, job: UploadJob, subject: Subject) -> None:
-        """Upload for the item of ``subject``, asking nothing and showing the progress window. UI thread."""
-        context, reason = self._contexts.attempt()
-        if context is None:
-            self._ui.messageBox(t("app.upload_could_not_attach", label=job.label, reason=reason), item_command_name())
-            return
-        if not self._begin(job, FIND):
-            self._ui.messageBox(t("app.upload_busy"), item_command_name())
-            return
-        self._window_open = True
-        try:
-            self._window.show()
-        except Exception as exc:  # noqa: BLE001 - the upload is already marked as under way: end it, or no other could start
-            log.exception("Could not show the upload window")
-            self._fail(t("app.upload_could_not_attach", label=job.label, reason=exc))
-            return
-        threading.Thread(target=self._find_then_make, args=(job, context, subject, _Goal(ITEM)), daemon=True).start()
 
     def begin_in_window(self, job: UploadJob) -> Optional[HubContext]:
         """Start the status of an upload that the Export window follows (it shows the progress, and the end, itself): the context it is made
@@ -334,7 +314,6 @@ class AttachmentUpload:
             self._reload()
             return
         self._end()
-        self._close_window()   # now, before the message below, not when the queue gets to it
         if self._host.visible:
             self._host.send("toast", json.dumps({"message": message, "tone": "success"}))
         else:
@@ -398,22 +377,7 @@ class AttachmentUpload:
         self._tell(status)
 
     def _end(self) -> None:
-        """End the upload with nothing to report, and close the progress window."""
+        """End the upload with nothing to report."""
         with self._lock:
             self._status = {"active": False}
         self._tell({"active": False})
-        self._tasks.post(self._close_idle_window)   # the window belongs to the UI thread
-
-    def _close_idle_window(self) -> None:
-        """Close the progress window, unless another upload has begun by now: this runs after the upload that posted it ended, and the
-        next one may already be showing the window."""
-        with self._lock:
-            busy = self._status["active"]
-        if not busy:
-            self._close_window()
-
-    def _close_window(self) -> None:
-        """Close the progress window if it is showing. UI thread."""
-        if self._window_open:
-            self._window_open = False
-            self._window.dispose()

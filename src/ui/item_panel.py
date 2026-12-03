@@ -60,7 +60,6 @@ from .message_bridge import MessageBridge
 from .number_finder import FindOptions, NumberFinder
 from .palette_host import PaletteHost
 from .ui_thread import UiThread
-from .ui_text import item_command_name
 from .upload_jobs import drawing_job, pick, step_job
 
 log = get_logger("item_panel")
@@ -128,16 +127,16 @@ class _SelectionHandler(adsk.core.ActiveSelectionEventHandler):
 class ItemPanel:
     """Finds an item by number and shows it in the item palette."""
 
-    # Eight parameters, over the guardrail of four: each is a different collaborator the add-in's one wiring place hands over, and a bundle
+    # Seven parameters, over the guardrail of four: each is a different collaborator the add-in's one wiring place hands over, and a bundle
     # object would only be a second spelling of the same list. It is left as it is, and its one caller (and the tests) stay as they are.
     def __init__(self, ui: adsk.core.UserInterface, tasks: UiThread, host: PaletteHost, bridge: MessageBridge,
-                 config: ConfigService, auth: AuthService, progress: PaletteHost, show_publish: Callable[[], None]) -> None:
+                 config: ConfigService, auth: AuthService, show_publish: Callable[[], None]) -> None:
         self._ui = ui
         self._show_publish = show_publish
         self._found = TtlCache(300)   # the items found for a component, by (workspace, subject): kept for the choice among them, and cleared by an open
         self._design_choices = ItemChoices()   # the item picked where several are made from the component shown; the uploads use it too, so they agree with the panel
         self._numbers = ItemNumbers()
-        self._uploads = AttachmentUpload(ui, tasks, host, progress, config, auth, self._reload,
+        self._uploads = AttachmentUpload(ui, tasks, host, config, auth, self._reload,
                                          lambda status: bridge.push("upload_status", status), self._design_choices,   # the pages are told how far it has got
                                          records=self._numbers.record_link)
         self._tasks = tasks
@@ -533,7 +532,7 @@ class ItemPanel:
             self._state = _answer(seq=seq, pending=True)
         token = self._item_read.replace()   # the read of the item before this one, if it is still going, is not wanted
         context, reason = self._contexts.attempt()
-        if context is None:   # e.g. Shared Configuration that cannot be read: the panel says so
+        if context is None:   # the settings could not be read: the panel says so
             self._settle(seq, _answer(message=reason))
             return
         threading.Thread(target=self._load, args=(seq, Subject(self._number, self._part, self._ref), token, context), daemon=True).start()

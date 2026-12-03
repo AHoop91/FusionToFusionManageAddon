@@ -5,7 +5,6 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from src.config.config_service import CompanyModeUnavailable
 from tests.hub_fixtures import auth_of
 from tests.without_fusion import fusion_modules_stubbed
 
@@ -88,12 +87,6 @@ class ProfileReadsTests(unittest.TestCase):
         self.finish_reads()
         self.bridge.push.assert_not_called()
 
-    def test_nothing_is_pushed_when_the_settings_can_no_longer_be_had(self):
-        self.reads.get()
-        self.config.effective_settings.side_effect = CompanyModeUnavailable("no company mode")
-        self.finish_reads()
-        self.bridge.push.assert_not_called()
-
     def test_a_profile_read_for_one_user_is_not_handed_to_the_next_to_sign_in(self):
         self.reads.get()
         self.finish_reads()
@@ -144,10 +137,6 @@ class RegisteredActionsTests(unittest.TestCase):
         self.auth.status.return_value = {"state": "signed_in", "error": ""}
         self.assertEqual(self.call("auth_status")["result"], {"state": "signed_in", "error": ""})
         self.auth.status.assert_called_once_with(self.config.effective_settings.return_value)
-
-    def test_status_says_why_company_mode_is_unavailable(self):
-        self.config.effective_settings.side_effect = CompanyModeUnavailable("no company mode")
-        self.assertEqual(self.call("auth_status")["result"], {"state": "error", "error": "no company mode"})
 
     def test_login_starts_the_sign_in_and_says_so(self):
         self.assertEqual(self.call("auth_login")["result"], {"state": "signing_in", "error": ""})

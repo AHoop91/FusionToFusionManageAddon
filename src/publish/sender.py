@@ -28,7 +28,7 @@ from ..core.cancel import Cancelled
 from ..core.i18n import t
 from ..core.logging_setup import get_logger
 from ..core.shapes import as_dict, as_list
-from ..fm.client import FmApiError, FmClient, SendResult
+from ..fm.client import FmApiError, FmClient, NotSent, SendResult
 from ..fm.refusal import refusal_text
 from ..fm.v3_search import WORKING, ItemFinder
 from .job_state import JobState
@@ -160,11 +160,11 @@ class Dispatcher:
 
     def _created_before(self, number: str) -> str:
         """The id of the item an earlier send was cut off while creating, if it was created: the one item with the number, "" if there is none.
-        Raises ``FmApiError`` for several (the number was not free, so it cannot be told which was ours)."""
+        Raises ``NotSent`` for several (the number was not free, so it cannot be told which was ours)."""
         shown = self._shown.get(number.casefold(), number)
         hits = self._search.search(self._workspace_id, shown)
         if len(hits) > 1:
-            raise FmApiError(t("run.send_created_unclear", item=shown, count=len(hits)))
+            raise NotSent(t("run.send_created_unclear", item=shown, count=len(hits)))
         return hits[0]["id"] if hits else ""
 
     def _earlier_send(self, number: str, key: str) -> Tuple[str, bool]:
@@ -237,7 +237,7 @@ class Dispatcher:
         """
         with self._lock:
             if parent.casefold() in self._failed:
-                raise FmApiError(t("run.send_parent_not_created", item=parent))
+                raise NotSent(t("run.send_parent_not_created", item=parent))
         indexed = list(enumerate(requests))
         steps = [[(i, r) for i, r in indexed if r["method"] == "DELETE"],
                  [(i, r) for i, r in indexed if r["method"] == "PATCH"],
@@ -275,7 +275,8 @@ class Dispatcher:
             send.failed.set()
             log.warning("Sending the Bill of Materials of %s failed at request %d: %s", send.parent, index + 1, exc)
             if isinstance(exc, FmApiError):   # which request, and the status it was refused with
-                raise FmApiError(t("run.send_request_failed", number=index + 1, count=send.count, error=refusal_text(exc)), exc.status) from exc
+                failure = NotSent if isinstance(exc, NotSent) else FmApiError   # a request that was never made is still one that was never made
+                raise failure(t("run.send_request_failed", number=index + 1, count=send.count, error=refusal_text(exc)), exc.status) from exc
             raise
         self._sent.accept(key, {})
         send.progress()
@@ -304,11 +305,11 @@ class Dispatcher:
         with self._lock:
             shown = self._shown.get(number, number)
             if number in self._failed:
-                raise FmApiError(t("run.send_item_not_created", item=shown))
+                raise NotSent(t("run.send_item_not_created", item=shown))
             if not self._ids.get(number):
                 hits = self._search.search(self._workspace_id, shown)
                 if len(hits) != 1:
-                    raise FmApiError(t("run.send_item_missing", item=shown) if not hits else t("run.send_item_ambiguous", item=shown, count=len(hits)))
+                    raise NotSent(t("run.send_item_missing", item=shown) if not hits else t("run.send_item_ambiguous", item=shown, count=len(hits)))
                 self._ids[number] = hits[0]["id"]
             return self._ids[number]
 

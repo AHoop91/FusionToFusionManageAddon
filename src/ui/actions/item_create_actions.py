@@ -8,7 +8,7 @@ The options of a picklist or link field are read with ``search_options`` and its
 Application layer: it sequences the use case and leaves the page to the UI layer.
 """
 
-from typing import Any, Callable, Dict, Optional
+from typing import Any, Dict, Optional
 
 from ...auth.auth_service import AuthService
 from ...config.config_service import ConfigService
@@ -18,7 +18,6 @@ from ...fm.client import FmClient
 from ...fm.permissions import ADD_ITEMS, may
 from ...publish.bought_items import BoughtItems
 from ..message_bridge import MessageBridge
-from .background import Runner, in_thread
 from .product_actions import WorkspaceReads, _text, _values
 from .search_actions import answer_for, token_of
 

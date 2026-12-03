@@ -50,9 +50,9 @@ class SetupReasonTests(Setup):
         self.assertEqual(context.tenant, "acme")
 
     def test_settings_that_cannot_be_read_are_the_reason_of_both_destinations_and_give_no_context(self):
-        self.config.effective_settings.side_effect = RuntimeError("shared file unreadable")
+        self.config.effective_settings.side_effect = RuntimeError("settings unreadable")
         reasons, context = self.dialog._setup()
-        self.assertEqual(reasons, {"item": "shared file unreadable", "component": "shared file unreadable"})
+        self.assertEqual(reasons, {"item": "settings unreadable", "component": "settings unreadable"})
         self.assertIsNone(context)
 
     def test_the_ribbon_button_is_on_when_a_destination_is_set_up(self):
@@ -63,8 +63,8 @@ class SetupReasonTests(Setup):
             self.assertEqual(self.dialog.problem(), "")
 
     def test_the_ribbon_button_is_off_with_the_reason_when_no_destination_is_set_up(self):
-        self.config.effective_settings.side_effect = RuntimeError("shared file unreadable")
-        self.assertEqual(self.dialog.problem(), "shared file unreadable")
+        self.config.effective_settings.side_effect = RuntimeError("settings unreadable")
+        self.assertEqual(self.dialog.problem(), "settings unreadable")
 
 
 class ItemTurnedOffTests(Setup):

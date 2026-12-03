@@ -80,5 +80,5 @@
     return Object.keys(found);
   }
 
-  ns.bomTree = { clear: clear, setTop: setTop, setKids: setKids, setAll: setAll, isLoaded: isLoaded, rows: rows, unloaded: unloaded };
+  ns.bomTree = { clear: clear, setTop: setTop, setKids: setKids, setAll: setAll, rows: rows, unloaded: unloaded };
 })(window.MfgUi = window.MfgUi || {});

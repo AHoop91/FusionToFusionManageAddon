@@ -83,7 +83,7 @@ class UploadEndTests(unittest.TestCase):
     def setUp(self):
         self.ui = _Ui()
         self.reloads = []
-        self.upload = AttachmentUpload(self.ui, _Tasks(), _Host(), _Host(), config_of(), auth_of(), lambda: self.reloads.append(1), records=RECORDS)
+        self.upload = AttachmentUpload(self.ui, _Tasks(), _Host(), config_of(), auth_of(), lambda: self.reloads.append(1), records=RECORDS)
         self.job = UploadJob("Uploading STEP File", "STEP file", ".step", ("Find item", "Create STEP", "Upload"), lambda *a: None, lambda *a: True)
 
     def test_one_upload_at_a_time(self):
@@ -111,7 +111,7 @@ class UploadEndTests(unittest.TestCase):
         self.assertIsNotNone(self.upload.begin_in_window(self.job))
         self.assertNotIn("result", self.upload.status())
 
-    def test_an_upload_started_elsewhere_still_ends_in_a_message_box(self):
+    def test_an_upload_the_export_window_does_not_follow_still_ends_in_a_message_box(self):
         self.assertTrue(self.upload._begin(self.job, 0))
         self.upload._fail("no")
         self.assertEqual(self.upload.status(), {"active": False})
@@ -121,7 +121,7 @@ class UploadEndTests(unittest.TestCase):
 class UploadAnnounceTests(unittest.TestCase):
     def setUp(self):
         self.told = []
-        self.upload = AttachmentUpload(_Ui(), _Tasks(), _Host(), _Host(), config_of(), auth_of(), lambda: None, self.told.append, records=RECORDS)
+        self.upload = AttachmentUpload(_Ui(), _Tasks(), _Host(), config_of(), auth_of(), lambda: None, self.told.append, records=RECORDS)
         self.job = UploadJob("Uploading STEP File", "STEP file", ".step", ("Find item", "Create STEP", "Upload"), lambda *a: None, lambda *a: True)
 
     def test_each_change_is_pushed_and_a_repeat_is_not(self):
@@ -140,19 +140,6 @@ class UploadAnnounceTests(unittest.TestCase):
         self.upload._begin(self.job, 0)
         self.upload._end()
         self.assertEqual(self.told[-1], {"active": False})
-
-
-class _Window:
-    def __init__(self, error=None):
-        self.error, self.shown, self.disposed = error, 0, 0
-
-    def show(self):
-        self.shown += 1
-        if self.error:
-            raise self.error
-
-    def dispose(self):
-        self.disposed += 1
 
 
 def _job(make=lambda *a: None):
@@ -174,7 +161,7 @@ class MakeTests(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
         self.ui = _Ui()
-        self.upload = AttachmentUpload(self.ui, _Tasks(), _Host(), _Window(), config_of(), auth_of(), lambda: None, records=RECORDS)
+        self.upload = AttachmentUpload(self.ui, _Tasks(), _Host(), config_of(), auth_of(), lambda: None, records=RECORDS)
         self.subject = types.SimpleNamespace(item_number="PN/1")
 
     def test_the_file_is_read_then_its_folder_is_removed_and_the_upload_goes_on_at_the_send_stage(self):
@@ -224,27 +211,9 @@ class MakeTests(unittest.TestCase):
         self.assertEqual(len(self.ui.messages), 1)
         self.assertIn("denied", self.ui.messages[0])
 
-    def test_the_window_that_cannot_be_shown_does_not_leave_the_upload_under_way(self):
-        window = _Window(RuntimeError("no window"))
-        upload = AttachmentUpload(self.ui, _Tasks(), _Host(), window, config_of(), auth_of(), lambda: None, records=RECORDS)
-        with mock.patch("threading.Thread") as thread:
-            upload.from_number(_job(), self.subject)
-        self.assertEqual(upload.status(), {"active": False})
-        self.assertEqual(window.disposed, 1)
-        self.assertIn("no window", self.ui.messages[0])
-        thread.assert_not_called()
-        self.assertTrue(upload._begin(_job(), 0))
-
-    def test_a_second_upload_from_the_menu_says_one_is_under_way(self):
-        self.upload._begin(_job(), 0)
-        window = self.upload._window
-        self.upload.from_number(_job(), self.subject)
-        self.assertEqual(self.ui.messages, ["A file is already being uploaded."])
-        self.assertEqual(window.shown, 0)
-
     def test_a_late_report_of_an_upload_that_ended_is_dropped(self):
         told = []
-        upload = AttachmentUpload(self.ui, _Tasks(), _Host(), _Window(), config_of(), auth_of(), lambda: None, told.append, records=RECORDS)
+        upload = AttachmentUpload(self.ui, _Tasks(), _Host(), config_of(), auth_of(), lambda: None, told.append, records=RECORDS)
         upload._begin(_job(), 1)
         upload._end()
         upload._stage(_job(), 2, 80)
@@ -256,7 +225,7 @@ class FindItemTests(unittest.TestCase):
     def setUp(self):
         from src.ui import attachment_upload
         self.module = attachment_upload
-        self.upload = AttachmentUpload(_Ui(), _Tasks(), _Host(), _Window(), config_of(), auth_of(), lambda: None, records=RECORDS)
+        self.upload = AttachmentUpload(_Ui(), _Tasks(), _Host(), config_of(), auth_of(), lambda: None, records=RECORDS)
         self.addCleanup(mock.patch.stopall)
 
     def _search(self, hits, link=LINK):
@@ -351,7 +320,7 @@ class PreviewTests(unittest.TestCase):
     def setUp(self):
         from src.ui import attachment_upload
         self.module = attachment_upload
-        self.upload = AttachmentUpload(_Ui(), _Tasks(), _Host(), _Window(), config_of(), auth_of(), lambda: None, records=RECORDS)
+        self.upload = AttachmentUpload(_Ui(), _Tasks(), _Host(), config_of(), auth_of(), lambda: None, records=RECORDS)
         for name in ("FmClient", "AttachmentService"):
             mock.patch.object(attachment_upload, name).start()
         self.addCleanup(mock.patch.stopall)
@@ -410,20 +379,13 @@ class ContextTests(unittest.TestCase):
     def setUp(self):
         self.ui, self.tasks = _Ui(), _Queue()
         self.config = config_of()
-        self.upload = AttachmentUpload(self.ui, self.tasks, _Host(), _Window(), self.config, auth_of(), lambda: None, records=RECORDS)
+        self.upload = AttachmentUpload(self.ui, self.tasks, _Host(), self.config, auth_of(), lambda: None, records=RECORDS)
         self.subject = types.SimpleNamespace(item_number="PN-1", part_number="PN-1", ref=REF)
 
     def _change_hub(self):
         self.config.hub_id = "hub2"
         self.config.effective_settings.return_value = ConnectionSettings(client_id="c", tenant="other")
         self.config.config.workspaces = {ITEMS_KIND: items_workspace("999")}
-
-    def test_a_number_upload_finds_and_makes_under_the_context_taken_when_it_was_asked_for(self):
-        with mock.patch("threading.Thread") as thread:
-            self.upload.from_number(_job(), self.subject)
-        self._change_hub()   # before the worker thread has started
-        context = thread.call_args.kwargs["args"][1]
-        self.assertEqual((context.hub_id, context.tenant, context.cfg.workspace_id), ("hub1", "acme", "242"))
 
     def test_a_panel_upload_makes_under_the_context_the_item_was_read_under(self):
         job = _job()
@@ -435,61 +397,23 @@ class ContextTests(unittest.TestCase):
 
     def test_the_export_window_is_given_the_context_to_go_on_with(self):
         context = self.upload.begin_in_window(_job())
-        self._change_hub()
+        self._change_hub()   # before the worker thread has started
         with mock.patch("threading.Thread") as thread:
             self.upload.continue_in_window(_job(), context, self.subject, "item", REF)
-        self.assertEqual(thread.call_args.kwargs["args"][1].tenant, "acme")
+        went_on_with = thread.call_args.kwargs["args"][1]
+        self.assertEqual((went_on_with.hub_id, went_on_with.tenant, went_on_with.cfg.workspace_id), ("hub1", "acme", "242"))
 
-    def test_settings_that_cannot_be_read_are_told_to_the_user_and_nothing_starts(self):
+    def test_settings_that_cannot_be_read_start_nothing_and_leave_no_upload_under_way(self):
         self.config.effective_settings.side_effect = RuntimeError("unreadable")
-        with mock.patch("threading.Thread") as thread:
-            self.upload.from_number(_job(), self.subject)
-        self.assertIn("unreadable", self.ui.messages[0])
-        self.assertEqual(self.upload.status(), {"active": False})
-        thread.assert_not_called()
         with self.assertRaises(RuntimeError):
             self.upload.begin_in_window(_job())
         self.assertEqual(self.upload.status(), {"active": False})   # not left under way, which would refuse every later upload
 
 
-class WindowTests(unittest.TestCase):
-    def setUp(self):
-        self.ui, self.tasks, self.window = _Ui(), _Queue(), _Window()
-        self.upload = AttachmentUpload(self.ui, self.tasks, _Host(), self.window, config_of(), auth_of(), lambda: None, records=RECORDS)
-        self.subject = types.SimpleNamespace(item_number="PN-1", part_number="PN-1", ref=REF)
-
-    def _from_number(self):
-        with mock.patch("threading.Thread"):
-            self.upload.from_number(_job(), self.subject)
-
-    def test_the_window_closes_when_the_upload_ends(self):
-        self._from_number()
-        self.assertEqual(self.window.shown, 1)
-        self.upload._fail("no")
-        self.tasks.run()
-        self.assertEqual(self.window.disposed, 1)
-
-    def test_a_window_the_next_upload_is_showing_is_not_closed_by_the_end_of_the_last(self):
-        self._from_number()
-        self.upload._fail("no")   # the close waits in the queue
-        self._from_number()       # the user starts another before the queue is reached
-        self.tasks.run()
-        self.assertEqual(self.window.disposed, 0)
-        self.upload._fail("no again")
-        self.tasks.run()
-        self.assertEqual(self.window.disposed, 1)   # closed once, by the end of the one that showed it last
-
-    def test_an_upload_that_never_had_a_window_disposes_none(self):
-        self.upload._begin(_job(), 0)
-        self.upload._end()
-        self.tasks.run()
-        self.assertEqual(self.window.disposed, 0)
-
-
 class FindThenMakeTests(unittest.TestCase):
     def setUp(self):
         self.ui, self.tasks = _Ui(), _Queue()
-        self.upload = AttachmentUpload(self.ui, self.tasks, _Host(), _Window(), config_of(), auth_of(), lambda: None, records=RECORDS)
+        self.upload = AttachmentUpload(self.ui, self.tasks, _Host(), config_of(), auth_of(), lambda: None, records=RECORDS)
         self.subject = types.SimpleNamespace(item_number="PN-1", part_number="PN-1", ref=REF)
         self.job = _job()
         self.upload._begin(self.job, 0)
@@ -530,8 +454,7 @@ class SendAndDoneTests(unittest.TestCase):
         self.ui, self.tasks, self.host = _Ui(), _Queue(), _Host()
         self.sent, self.reloads = [], []
         self.host.send = lambda *args: self.sent.append(args)
-        self.window = _Window()
-        self.upload = AttachmentUpload(self.ui, self.tasks, self.host, self.window, config_of(), auth_of(), lambda: self.reloads.append(1), records=RECORDS)
+        self.upload = AttachmentUpload(self.ui, self.tasks, self.host, config_of(), auth_of(), lambda: self.reloads.append(1), records=RECORDS)
         self.job = _job()
         self.upload._begin(self.job, 2)
         patcher = mock.patch.object(attachment_upload, "FmClient")
@@ -578,15 +501,6 @@ class SendAndDoneTests(unittest.TestCase):
         self.assertEqual(self.sent[0][0], "toast")
         self.assertIn('"tone": "success"', self.sent[0][1])
 
-    def test_the_progress_window_is_gone_before_the_message_is_shown(self):
-        order = []
-        self.window.dispose = lambda: order.append("window")
-        self.ui.messageBox = lambda *args: order.append("message")
-        self.upload._window_open = True
-        self._upload(return_value="new")
-        self.tasks.run()
-        self.assertEqual(order, ["window", "message"])
-
     def test_a_failed_send_ends_the_upload_with_a_message_and_reads_nothing_again(self):
         self._upload(side_effect=RuntimeError("503"))
         self.tasks.run()
@@ -603,7 +517,7 @@ class SendAndDoneTests(unittest.TestCase):
 
 class WarmComponentTests(unittest.TestCase):
     def setUp(self):
-        self.upload = AttachmentUpload(_Ui(), _Queue(), _Host(), _Window(), config_of(), auth_of(), lambda: None, records=RECORDS)
+        self.upload = AttachmentUpload(_Ui(), _Queue(), _Host(), config_of(), auth_of(), lambda: None, records=RECORDS)
 
     def test_a_failure_is_left_for_the_export_to_report(self):
         with mock.patch.object(self.upload, "_find_component", side_effect=LookupError("none")):
@@ -618,7 +532,7 @@ class WarmComponentTests(unittest.TestCase):
 class FindComponentTests(unittest.TestCase):
     def setUp(self):
         self.records = mock.Mock(return_value=LINK)
-        self.upload = AttachmentUpload(_Ui(), _Queue(), _Host(), _Window(), config_of(), auth_of(), lambda: None, records=self.records)
+        self.upload = AttachmentUpload(_Ui(), _Queue(), _Host(), config_of(), auth_of(), lambda: None, records=self.records)
 
     def test_the_record_is_found_once_and_then_kept(self):
         self.assertEqual(self.upload._find_component(SUBJECT, REF, CONTEXT), ("176", "5"))

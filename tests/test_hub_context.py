@@ -64,8 +64,8 @@ class ContextTests(unittest.TestCase):
 
     def test_settings_that_cannot_be_read_are_a_reason_not_an_error(self):
         config = config_of()
-        config.effective_settings.side_effect = RuntimeError("shared file unreadable")
-        self.assertEqual(HubContexts(config, lambda _settings: 1).attempt(), (None, "shared file unreadable"))
+        config.effective_settings.side_effect = RuntimeError("settings unreadable")
+        self.assertEqual(HubContexts(config, lambda _settings: 1).attempt(), (None, "settings unreadable"))
         config.effective_settings.side_effect = RuntimeError()
         self.assertEqual(HubContexts(config, lambda _settings: 1).attempt(), (None, "RuntimeError"))   # a failure with no message is named
         with self.assertRaises(RuntimeError):
