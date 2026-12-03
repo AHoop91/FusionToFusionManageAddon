@@ -94,21 +94,24 @@ Items are matched by **item number**, which the add-in reads from the component'
 
 ## The user interface
 
-The add-in adds an **Export** panel and an **Item Management** panel to the **Manage** tab of the ribbon in the **Design** and **Drawing** workspaces. **Administration** is a submenu of **Item Management**; its buttons are pinned to the ribbon.
+The add-in adds an **Export** panel and a **Product Management** panel to the **Manage** tab of the ribbon in the **Design** and **Drawing** workspaces. **Administration** is a submenu of **Product Management**; its buttons are pinned to the ribbon. The add-in also has a drop-down in the quick access toolbar at the top of Fusion (the orange cube), which opens the product portfolio before any design is open.
 
 The numbers in the screenshot below match the table. A button without a number is not in the screenshot.
 
 | # | Panel | Button | Purpose |
 |---|---|---|---|
 | 1 | Export | Export | Open the Export window: export the open design or drawing and attach the file to its item or component |
-| 2 | Item Management | Open Fusion Manage Item | Show the item of the selected component, or of the open design or drawing |
-| | Item Management | Publish Fusion Manage Item (Design only) | Preview and publish the open design |
-| 3 | Item Management ▸ Administration | Job Queue | See publishes that are waiting, running and finished |
-| 4 | Item Management ▸ Administration | Preferences | Sign in, set the connection and the workspace mapping |
+| 2 | Product Management | Open Fusion Manage Item | Show the item of the selected component, or of the open design or drawing |
+| 3 | Product Management | View Product Portfolio (Design only) | Choose the product in Portfolio Management that the design belongs to, or create a new one |
+| 4 | Product Management ▸ Administration | Job Queue | See publishes that are waiting, running and finished |
+| 5 | Product Management ▸ Administration | Settings | Sign in, set the connection and the workspace mapping |
+| | Quick access toolbar drop-down | Browse Product Portfolio | Browse the products in Portfolio Management and open their designs in Fusion |
+
+Publishing is opened from the item panel and the right-click menu, not the ribbon.
 
 Most buttons stay greyed out until the Items workspace is configured (see [Item Workspace](../configuration/index.md#item-workspace)). The tooltip of a greyed-out button says why.
 
-![Fusion Manage ribbon tab in the Design workspace](../images/ribbon-design.png){ width="1834" height="168" }
+![Manage ribbon tab in the Design workspace](../images/ribbon-design.png){ width="2242" height="238" }
 
 ### Using the right-click menu
 

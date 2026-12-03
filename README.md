@@ -58,7 +58,7 @@
 <!-- ABOUT THE PROJECT -->
 ## About The Project
 
-![Fusion Manage ribbon tab in the Design workspace](docs/images/ribbon-design.png)
+![Manage ribbon tab in the Design workspace](docs/images/ribbon-design.png)
 
 Engineering and the enterprise work to different rhythms. Engineers iterate on designs, while manufacturing, purchasing, quality and supply chain teams need a stable, controlled record of what is to be built. This add-in is the controlled bridge between the two: engineering components stay in Fusion, manufactured items live in Fusion Manage, and information crosses only when you choose to publish.
 
@@ -110,15 +110,12 @@ This project is provided "as is", without warranty of any kind, express or impli
 
 ### Installation
 
-1. Clone the repo
-   ```sh
-   git clone https://github.com/AHoop91/FusionToFusionManageAddon.git
-   ```
+1. Download the latest zip from the [Releases page](https://github.com/AHoop91/FusionToFusionManageAddon/releases/latest) and unzip it. You get a folder named **Fusion Manage Item Management**, which holds `Fusion Manage Item Management.py` and `Fusion Manage Item Management.manifest`.
 2. In Fusion open **Utilities ▸ Add-Ins ▸ Scripts and Add-Ins**, switch to the **Add-Ins** tab and click **+** (add existing add-in).
-3. Browse to the cloned folder (the one containing `Fusion Manage Item Management.py` and `Fusion Manage Item Management.manifest`).
+3. Browse to the unzipped **Fusion Manage Item Management** folder.
 4. Select the add-in in the list and click **Run**. Tick **Run on Startup** to load it with Fusion.
 5. Create an APS application with the callback URL `http://localhost:8765/callback` and copy its Client ID.
-6. Open **Manage ▸ Item Management ▸ Administration ▸ Preferences**, enter the Client ID and your tenant name, save, and click **Sign in**.
+6. Open **Manage ▸ Product Management ▸ Administration ▸ Settings**, enter the Client ID and your tenant name, save, and click **Sign in**.
 
 The full walkthrough, including APS application setup, is in [Installation and Authentication](https://ahoop91.github.io/FusionToFusionManageAddon/getting-started/installation/).
 
@@ -127,18 +124,19 @@ The full walkthrough, including APS application setup, is in [Installation and A
 <!-- USAGE -->
 ## Usage
 
-The add-in adds an **Export** panel and an **Item Management** panel to the **Manage** tab of the ribbon in the **Design** and **Drawing** workspaces. **Administration** is a submenu of **Item Management**; its buttons are pinned to the ribbon.
+The add-in adds an **Export** panel and a **Product Management** panel to the **Manage** tab of the ribbon in the **Design** and **Drawing** workspaces. **Administration** is a submenu of **Product Management**; its buttons are pinned to the ribbon. The add-in also has a drop-down in the quick access toolbar at the top of Fusion (the orange cube), which opens the product portfolio before any design is open.
 
 | Panel | Button | Purpose |
 |---|---|---|
 | Export | Export | Open the Export window: export the open design or drawing and attach the file to its item or component |
-| Item Management | Open Fusion Manage Item | Show the item of the selected component, or of the open design or drawing |
-| Item Management | Publish Fusion Manage Item (Design) | Preview and publish the open design |
-| Item Management ▸ Administration | Job Queue | See publishes that are waiting, running and finished |
-| Item Management ▸ Administration | Preferences | Sign in, set the connection and the workspace mapping |
+| Product Management | Open Fusion Manage Item | Show the item of the selected component, or of the open design or drawing |
+| Product Management | View Product Portfolio (Design only) | Choose the product in Portfolio Management that the design belongs to, or create a new one |
+| Product Management ▸ Administration | Job Queue | See publishes that are waiting, running and finished |
+| Product Management ▸ Administration | Settings | Sign in, set the connection and the workspace mapping |
+| Quick access toolbar drop-down | Browse Product Portfolio | Browse the products in Portfolio Management and open their designs in Fusion |
 
 
-The same actions are available from the right-click menu of a component.
+The same actions are available from the right-click menu of a component, which also has **Publish Fusion Manage Item** (Design only) to preview and publish the open design.
 
 _For more examples, please refer to the [Documentation](https://ahoop91.github.io/FusionToFusionManageAddon/)_
 
