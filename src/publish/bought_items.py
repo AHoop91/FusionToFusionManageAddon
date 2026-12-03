@@ -40,7 +40,7 @@ from .products import BAD_REQUEST, UNPROCESSABLE, ProductService, link_of
 log = get_logger("publish.bought_items")
 
 _DATE = re.compile(r"\d{4}-\d{2}-\d{2}")   # what the form's date control holds
-_NOT_FILLED = (INFO, AUTO, IMAGE)   # the kinds of form field a person does not fill in
+_NOT_FILLED = (INFO, AUTO)   # the kinds of form field a person does not fill in (a picture is chosen on the form of a new item, and copied for a bought one)
 _LOCK_GUARD = threading.Lock()
 _LOCKS: Dict[Tuple[str, str], threading.Lock] = {}   # (workspace, item number) -> the lock around checking the number and creating the item
 
@@ -250,21 +250,23 @@ class BoughtItems:
         return {"form": form, "locked": locked, "number_field": number_field}
 
     def create_assembly(self, values: Dict[str, Any]) -> Dict[str, Any]:
-        """Create a manufacturing item from ``values`` (``{field id: value}``): Make or buy is set to Make when it is set up, whatever the values
-        say. Answers ``{"id", "link", "number"}``. Raises ``FmRefused`` for a missing or taken number, else ``FmApiError`` with Fusion Manage's
-        reason."""
+        """Create a manufacturing item from ``values`` (``{field id: value}``, a picture as a data uri): Make or buy is set to Make when it is set up,
+        whatever the values say. Answers ``{"id", "link", "number", "name"}`` (``name``: what the form gave the field mapped as the name, "" when none
+        is). Raises ``FmRefused`` for a missing or taken number, else ``FmApiError`` with Fusion Manage's reason."""
         number_field = self._cfg.item_number_field()
         number = str(values.get(number_field) or "").strip()
         if not number:
             raise FmRefused(t("app.item_number_required"), UNPROCESSABLE, {number_field: t("app.item_number_required")})
-        sent = {**self._editable(values, self._form()[1]), number_field: number}
+        sent = {**self._editable(values, self._form()[1], pictures=True), number_field: number}
         if self._make_buy.is_set():
             sent[self._make_buy.field] = self._make_buy.make_value
         with _creation_lock(self._workspace, number):
             if MbomService(self._client).number_taken(self._workspace, number):
                 message = t("app.item_number_taken", number=number)
                 raise FmRefused(message, UNPROCESSABLE, {number_field: message})
-            return self._create(sent, number)
+            made = self._create(sent, number)
+        name_field = self._cfg.mapped_field("name")
+        return {**made, "name": display_text(sent.get(name_field)).strip() if name_field else ""}
 
     def _source(self, source_id: str, source_number: str) -> Tuple[str, str]:
         """``(id, descriptor)`` of the source: ``source_id`` as it is (its descriptor is not known, ""), or the item the working version search finds
@@ -317,10 +319,12 @@ class BoughtItems:
         return Plan(form, specs, source_id, f"{WORKSPACES}/{self._workspace}/items/{source_id}", descriptor, item_number, number, source)
 
     @staticmethod
-    def _editable(values: Dict[str, Any], specs: Dict[str, Dict[str, Any]], left_out: Tuple[str, ...] = ()) -> Dict[str, Any]:
-        """Only the values of fields the form holds and a person may fill, except those of ``left_out``: a page cannot send a hidden, computed, picture
-        or information field."""
-        return {field: value for field, value in values.items() if field in specs and specs[field]["kind"] not in _NOT_FILLED and field not in left_out}
+    def _editable(values: Dict[str, Any], specs: Dict[str, Dict[str, Any]], left_out: Tuple[str, ...] = (), pictures: bool = False) -> Dict[str, Any]:
+        """Only the values of fields the form holds and a person may fill, except those of ``left_out``: a page cannot send a hidden, computed or
+        information field, and a picture only when it is chosen on the form (``pictures``: a new item's form has the picture field, a bought version's
+        has not, as its pictures are copied from the source)."""
+        refused = _NOT_FILLED if pictures else _NOT_FILLED + (IMAGE,)
+        return {field: value for field, value in values.items() if field in specs and specs[field]["kind"] not in refused and field not in left_out}
 
     def _refuse_if_made(self, plan: Plan) -> None:
         """Raises ``FmRefused`` when the number is taken or the source has a bought version already (an item numbered from the source's whose

@@ -154,6 +154,24 @@ test('refusals from Fusion Manage show under the fields they name', () => {
   assert.strictEqual(s.fc.showRefusals({}), null);
 });
 
+test('a refusal stays when the person leaves the field, and goes when the value is changed or the form is checked again', () => {
+  const s = setup();
+  const b = place(s, spec({ id: 'B', title: 'B' }));
+  b.input.value = 'taken';
+  s.fc.showRefusals({ B: 'Must be unique' });
+  b.input.dispatchEvent(new s.w.FocusEvent('focusout', { bubbles: true }));   // clicking away: the value is the one Fusion Manage refused
+  assert.strictEqual(b.error.textContent, 'Must be unique');
+  assert.strictEqual(b.error.hidden, false);
+  assert.ok(b.wrap.classList.contains('invalid'));
+  b.input.value = 'free';
+  b.input.dispatchEvent(new s.w.Event('input', { bubbles: true }));   // another value: the refusal was of the old one
+  assert.strictEqual(b.error.hidden, true);
+  assert.ok(!b.wrap.classList.contains('invalid'));
+  s.fc.showRefusals({ B: 'Must be unique' });
+  assert.strictEqual(s.fc.collect().first, null, 'Save checks the value again, so a refused form can be sent as it is: the refusal does not block it');
+  assert.strictEqual(b.error.hidden, true);
+});
+
 test('a link picker asks for its options; auto and info pieces', () => {
   const asked = [];
   const s = setup((action, payload, done) => asked.push({ action, payload, done }));

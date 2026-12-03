@@ -293,9 +293,13 @@ class WorkspaceConfig:
         """Whether a mapped field takes a physical property (mass, volume ...): they are slow to read, so only a caller that maps them asks."""
         return any(m.source.startswith(PHYSICAL_PREFIX) and m.fm_field_id for m in self.mappings)
 
+    def mapped_field(self, source: str) -> str:
+        """The id of the Fusion Manage field ``source`` (``name``, ``item_number`` ...) is mapped to ("" when it is not mapped)."""
+        return next((m.fm_field_id for m in self.mappings if m.source == source), "")
+
     def item_number_field(self) -> str:
         """The id of the Fusion Manage field the item number is mapped to. Raises ``ValueError`` when it is not mapped (``validate`` reports it too)."""
-        field = next((m.fm_field_id for m in self.mappings if m.source == ITEM_NUMBER_SOURCE), "")
+        field = self.mapped_field(ITEM_NUMBER_SOURCE)
         if not field:
             raise ValueError(t("data.ws_item_number_not_mapped", field=LEGACY_NUMBER_FIELD))
         return field

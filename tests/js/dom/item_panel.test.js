@@ -61,7 +61,7 @@ test('New item asks for the assembly form and draws it stacked, with required fi
   assert.strictEqual(s.save().disabled, true);
   s.reply({ ok: true, result: ASSEMBLY });
   assert.strictEqual(s.$('.ic-overlay').hidden, false);
-  assert.strictEqual(s.$('.ic-title').textContent, 'Create New Manufacturing Item');
+  assert.strictEqual(s.$('.ic-title').textContent, 'Create New Item');
   assert.ok(s.$('.ic-head .ic-title-icon svg'), 'the icon of the button that opened it is in front of the title');
   const labels = [...s.w.document.querySelectorAll('.ic-dialog .pf-label')].map((l) => l.textContent);
   assert.deepStrictEqual(labels, ['* Item number', 'Title', 'Type', 'Make or buy']);
@@ -79,6 +79,10 @@ test('Save checks the form, then sends the values once and stays off while the r
   s.save().click();
   assert.strictEqual(s.sent.length, before, 'a required field is empty: nothing is sent');
   assert.match(s.message().textContent, /Correct the fields/);
+  assert.strictEqual(s.message().hidden, false);
+  assert.strictEqual(s.message().getAttribute('role'), 'alert');
+  assert.ok(s.message().querySelector('.ic-message-icon svg'), 'the banner has its icon');
+  assert.strictEqual(s.$('.ic-message-title').hidden, true, 'a notice of one line has no heading');
   assert.strictEqual(s.input('NUMBER').closest('.pf-field').querySelector('.pf-error').hidden, false);
   s.type('NUMBER', 'MFG-1');
   s.type('TITLE', 'Frame');
@@ -90,12 +94,27 @@ test('Save checks the form, then sends the values once and stays off while the r
   assert.strictEqual(s.save().disabled, true);
   assert.strictEqual(s.save().textContent, 'Creating...');
   assert.strictEqual(s.$('.ic-close').disabled, true, 'it cannot be closed while it is being made');
+  assert.strictEqual(s.message().hidden, true, 'the banner of the first try is gone while the form is sent');
   s.reply({ ok: true, result: { id: '9', link: '/api/v3/workspaces/1/items/9', number: 'MFG-1' } });
   assert.match(s.$('.ic-saved').textContent, /Item MFG-1 was created in Fusion Manage\./);
   assert.strictEqual(s.save().hidden, true);
   assert.strictEqual(s.$('.ic-cancel').textContent, 'Close');
   s.$('.ic-cancel').click();
   assert.strictEqual(s.$('.ic-overlay').hidden, true);
+});
+
+test('a picture dropped on the form is sent with the create, as the data url the picker made', async () => {
+  const s = setup();
+  s.ns.pubItemPanel.open({ mode: 'assembly' });
+  s.reply({ ok: true, result: Object.assign({}, ASSEMBLY, { form: formOf([NUMBER, field({ id: 'PICTURE', title: 'Picture', kind: 'image' })]), locked: {} }) });
+  const dropped = new s.w.DataTransfer();
+  dropped.items.add(new s.w.File(['png'], 'part.png', { type: 'image/png' }));
+  s.$('.im-zone').dispatchEvent(new s.w.DragEvent('drop', { dataTransfer: dropped, bubbles: true, cancelable: true }));
+  await new Promise((resolve) => setTimeout(resolve, 200));   // the picker reads the file
+  s.type('NUMBER', 'MFG-1');
+  s.save().click();
+  assert.strictEqual(s.last().action, 'items_create');
+  assert.match(s.last().payload.values.PICTURE, /^data:image\/png;base64,/);
 });
 
 test('a refused save keeps what was typed, shows each field named and the message, and Save works again', () => {
@@ -111,11 +130,32 @@ test('a refused save keeps what was typed, shows each field named and the messag
   assert.strictEqual(error.hidden, false);
   assert.match(s.message().textContent, /Fusion Manage refused the item\./);
   assert.match(s.message().textContent, /Not on the form\./, 'a field the form does not hold is said in the message');
+  assert.strictEqual(s.message().hidden, false);
+  assert.ok(s.message().querySelector('.ic-message-icon svg'), 'the banner has its icon');
+  assert.strictEqual(s.$('.ic-message-title').hidden, false);
+  assert.strictEqual(s.$('.ic-message-title').textContent, 'Item not created', 'a refusal has its heading');
+  assert.strictEqual(s.$('.ic-message-detail').textContent, 'Fusion Manage refused the item. Not on the form.');
   assert.strictEqual(s.save().disabled, false);
   assert.strictEqual(s.$('.ic-close').disabled, false);
   s.type('NUMBER', 'MFG-2');
   s.save().click();
+  assert.strictEqual(s.message().hidden, true, 'a new save clears the banner');
   assert.deepStrictEqual(JSON.parse(JSON.stringify(s.last().payload.values)), { NUMBER: 'MFG-2', TITLE: 'Frame' });
+});
+
+test('the message under a refused field stays when the person clicks away, and goes when the value is changed', () => {
+  const s = openAssembly();
+  s.type('NUMBER', 'MFG-1');
+  s.save().click();
+  s.reply({ ok: false, message: 'An item numbered MFG-1 exists already.', fields: { NUMBER: 'An item numbered MFG-1 exists already.' } });
+  const error = s.input('NUMBER').closest('.pf-field').querySelector('.pf-error');
+  assert.strictEqual(error.hidden, false);
+  s.input('NUMBER').dispatchEvent(new s.w.FocusEvent('focusout', { bubbles: true }));
+  assert.strictEqual(error.textContent, 'An item numbered MFG-1 exists already.', 'the number is still the one that was refused');
+  assert.strictEqual(error.hidden, false);
+  assert.strictEqual(s.message().hidden, false);
+  s.type('NUMBER', 'MFG-2');
+  assert.strictEqual(error.hidden, true, 'a new number: the refusal was of the old one');
 });
 
 test('a form that cannot be read says so, with a retry', () => {

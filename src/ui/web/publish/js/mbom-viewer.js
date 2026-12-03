@@ -761,14 +761,26 @@
     return ebomSelected.has(id) ? visible.ebom.filter(function (k) { return ebomSelected.has(k); }) : [id];
   }
 
-  /** The bought item ``made`` goes into the MBOM, standing for the EBOM line ``node`` it was made from, in the quantity that line has. */
-  function addBought(mine, node, made) {
+  /** The item ``made`` (one the dialog saved or found) goes into the MBOM, inside the selected assembly or at the end. ``line`` says more of it: its
+   *  quantity, and the EBOM line it stands for (``source``). Nothing is added when the Bill of Materials was read again while the dialog was open. */
+  function addMade(mine, made, line) {
     if (structure !== mine) return;
     const place = placeForNew();
     openPlace(place);
     run(function () {
-      return structure.addItems([{ id: made.id, number: made.number, name: made.name || node.name, link: made.link, quantity: node.quantity, source: node.key }], place.parentId, place.before);
+      return structure.addItems([Object.assign({ id: made.id, number: made.number, name: made.name, link: made.link }, line)], place.parentId, place.before);
     });
+  }
+
+  /** The bought item ``made`` goes into the MBOM, standing for the EBOM line ``node`` it was made from, in the quantity that line has. */
+  function addBought(mine, node, made) {
+    addMade(mine, made, { name: made.name || node.name, quantity: node.quantity, source: node.key });
+  }
+
+  /** Create New Item (the toolbar): the dialog makes the item, and it goes into the MBOM as a line of quantity 1, like one added with Add Items. */
+  function createItem() {
+    const mine = structure;
+    ns.pubItemPanel.open({ mode: 'assembly', onCreated: function (made) { addMade(mine, made, {}); } });
   }
 
   /** Create Bought Version on an EBOM line: the dialog opens at once and looks in Fusion Manage first. A bought version that is there already is offered
@@ -1345,7 +1357,7 @@
     const history = el('div', 'sv-pair');   // undo and redo, as a pair like collapse and expand
     history.append(tools.undo, tools.redo);
     tools.add = iconButton('addItems', t('publish.sv_add_items'), addItems);
-    tools.newItem = iconButton('boxPlus', t('publish.item_new'), function () { ns.pubItemPanel.open({ mode: 'assembly' }); });
+    tools.newItem = iconButton('boxPlus', t('publish.item_new'), createItem);
     const searchBox = el('div', 'sv-search-box');   // the field with a magnifier inside it
     searchBox.append(ns.svg(ICONS.search, 16), search);
     tools.match = iconButton('match', t('publish.sv_match'), matchEbom);

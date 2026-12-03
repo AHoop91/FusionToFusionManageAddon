@@ -43,7 +43,7 @@ class ItemCreateReads(WorkspaceReads):
             **BoughtItems(client, workspace, cfg).assembly_form(), "can_create": may(client, workspace, ADD_ITEMS)})
 
     def create(self, payload: Dict[str, Any]) -> Dict[str, Any]:
-        """Create a manufacturing item from the values in the form: ``{id, link, number}``."""
+        """Create a manufacturing item from the values in the form: ``{id, link, number, name}``."""
         values = _values(payload)
         if not values:
             return answer_for(token_of(payload), message=t("app.product_no_values"))

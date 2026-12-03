@@ -11,9 +11,9 @@
  * the action is not tied to the Items workspace.
  *
  * ``confirm({title, lead, ask, confirm, icon, onConfirm})`` asks a yes or no in the same dialog (the viewer's quick add, before it overrides the MBOM).
- * ``open({mode: 'assembly'})`` or ``open({mode: 'bought', sourceNumber, number, onFound, onCreated})`` (the create is sent with the ``source_id`` the answer holds); a bought dialog offers the bought
+ * ``open({mode: 'assembly', onCreated})`` or ``open({mode: 'bought', sourceNumber, number, onFound, onCreated})`` (the create is sent with the ``source_id`` the answer holds); a bought dialog offers the bought
  * version found (``onFound``) and ``close()``. The values typed are kept when saving
- * fails, and Save stays off while a request runs, so one click makes one item. A saved item is told in the dialog with its number and given to
+ * fails (the refusal is told in an error banner under the title bar), and Save stays off while a request runs, so one click makes one item. A saved item is told in the dialog with its number and given to
  * ``onCreated`` (a bought one found in Fusion Manage, to ``onFound``): the viewer adds it to the structure.
  */
 (function (ns) {
@@ -29,6 +29,7 @@
   // The icons of the viewer's two buttons (``mbom-viewer.js``), shown in front of the title of the dialog they open. The last two paths of the box are its plus.
   const ICON_NEW = ['M10 3l7 4v6', 'M17 7l-7 4-7-4', 'M10 11v9', 'M3 7v10l7 4', 'M10 3L3 7', 'M18 14.5v7', 'M14.5 18h7'];
   const ICON_BOUGHT = ['M3 4h2.5l2 11h10l2-8H7', 'M10 19.5h.01', 'M17 19.5h.01'];
+  const ICON_ERROR = ['M12 3l10 18H2z', 'M12 10v5', 'M12 18.2v.3'];   // the triangle the add-in's other error notices have (``ui.errorState``)
   const OWN = ['items_form', 'items_create', 'bought_open', 'bought_create'];
 
   // ---- Talking to Python -------------------------------------------------------------
@@ -80,7 +81,7 @@
 
   // ---- The dialog -------------------------------------------------------------------------
 
-  let modal = null;   // {root (the overlay), title, message, body, save, close} once made
+  let modal = null;   // {root (the overlay), title, message (the error banner), heading, detail, body, save, close} once made
   let view = null;     // the open form: {mode, sourceNumber, sourceId, working, saved}
 
   function ensure() {
@@ -100,9 +101,16 @@
     close.setAttribute('aria-label', t('products.close'));
     close.appendChild(ns.svg(ICON_CLOSE, 18));
     head.append(lead, title, close);
-    const message = el('p', 'error ic-message');
+    const message = el('div', 'ic-message');   // the error banner: an icon, an optional bold heading and the text
     message.setAttribute('role', 'alert');
     message.hidden = true;
+    const flag = el('span', 'ic-message-icon');
+    flag.appendChild(ns.svg(ICON_ERROR, 18));
+    const heading = el('strong', 'ic-message-title');
+    const detail = el('span', 'ic-message-detail');
+    const words = el('div', 'ic-message-text');
+    words.append(heading, detail);
+    message.append(flag, words);
     const body = el('div', 'ic-body');
     const foot = el('div', 'ic-foot');
     const save = el('button', 'btn ic-save', t('publish.item_save'));
@@ -118,12 +126,15 @@
     cancel.addEventListener('click', function () { close_(); });
     save.addEventListener('click', submit);
     root.addEventListener('keydown', function (event) { if (event.key === 'Escape') close_(); });
-    modal = { root: root, dialog: dialog, lead: lead, title: title, message: message, body: body, foot: foot, save: save, cancel: cancel, close: close };
+    modal = { root: root, dialog: dialog, lead: lead, title: title, message: message, heading: heading, detail: detail, body: body, foot: foot, save: save, cancel: cancel, close: close };
     return modal;
   }
 
-  function say(text) {
-    modal.message.textContent = text;
+  /** Show ``text`` in the error banner under the title bar; no text hides it. ``title`` is a bold heading over the text (a notice of one line has none). */
+  function say(text, title) {
+    modal.heading.textContent = title || '';
+    modal.heading.hidden = !title;
+    modal.detail.textContent = text;
     modal.message.hidden = !text;
   }
 
@@ -257,7 +268,7 @@
     const shown = new Set(fc.fields.map(function (f) { return f.id; }));
     const extra = Object.keys(answer.fields || {}).filter(function (id) { return !shown.has(id); }).map(function (id) { return answer.fields[id]; });
     const lines = [answer.message].concat(extra).filter(function (text, i, all) { return text && all.indexOf(text) === i; });
-    say(lines.length ? lines.join(' ') : t('publish.unknown_error'));
+    say(lines.length ? lines.join(' ') : t('publish.unknown_error'), t('publish.item_not_created'));
     return first;
   }
 

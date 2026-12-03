@@ -83,6 +83,8 @@ Each message is an i18n key (`products.v_*`, `products.required_field`). A new c
 
 An empty required field is not marked until the person has left it or pressed Save, so a form is not red when it opens (`watchFocus`).
 
+A message Fusion Manage gave for a field (`showRefusals`) marks the record `refused`. Leaving the field does not clear it: the browser's checks cannot say the value Fusion Manage refused is right, so `watchFocus` leaves a refused field as it is. Changing the value clears it (the field is `invalid`, so `showState` runs on `input` and `change`), and so does Save, which checks every field again before it sends; if Fusion Manage still refuses, the answer brings the message back. `showState` always drops `refused`.
+
 ## The refusal Fusion Manage sends
 
 **Seen** means the key is in a real answer written to the add-in log (only a verbose one holds answers: switch it on with `MFGTOFM_DEBUG=1` or a `debug.flag` file, and do not share that log unreviewed) (`%LOCALAPPDATA%\MfgToFm\logs\MfgToFm.log` and its `.1`, `.2` and `.3` rotations, read on 2026-11-17, workspace 343 "Products" and workspace 57). **Assumed** means the code or a test relies on it but no logged answer shows it; treat it as a guess until it is seen. Do not add a key you have not seen. Where the code accepts an answer as a list or as an object holding the list, it goes through `rows_in(data, key)` (`src/core/shapes.py`).

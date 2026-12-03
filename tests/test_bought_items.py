@@ -197,7 +197,19 @@ class AssemblyTests(Rig):
 
     def test_a_create_sets_make_whatever_the_form_says_and_answers_the_number(self):
         answer = self.maker().create_assembly({"NUMBER": " A-1 ", "TITLE": "Frame", "MAKE_BUY": BUY})
-        self.assertEqual(answer, {"id": "901", "link": f"/api/v3/workspaces/{WS}/items/901", "number": "A-1"})
+        self.assertEqual(answer, {"id": "901", "link": f"/api/v3/workspaces/{WS}/items/901", "number": "A-1", "name": ""})
+        self.assertEqual(self.sent(), {"NUMBER": "A-1", "TITLE": "Frame", "MAKE_BUY": {"link": MAKE}})
+
+    def test_the_answer_has_the_name_the_form_gave_the_field_mapped_as_the_name(self):
+        cfg = config(mappings=[FieldMapping("item_number", "NUMBER"), FieldMapping("name", "TITLE")])
+        self.assertEqual(self.maker(cfg).create_assembly({"NUMBER": "A-1", "TITLE": " Frame "})["name"], "Frame")
+
+    def test_a_picture_the_form_holds_is_sent_with_the_create(self):
+        self.maker().create_assembly({"NUMBER": "A-1", "TITLE": "Frame", "PICTURE": PICTURE})
+        self.assertEqual(self.sent()["PICTURE"], PICTURE)
+
+    def test_a_value_for_a_field_nobody_fills_in_is_not_sent(self):
+        self.maker().create_assembly({"NUMBER": "A-1", "TITLE": "Frame", "TOTAL": "9", "HIDDEN": "x", "NOT_ON_THE_FORM": "x"})
         self.assertEqual(self.sent(), {"NUMBER": "A-1", "TITLE": "Frame", "MAKE_BUY": {"link": MAKE}})
 
     def test_a_number_is_required(self):

@@ -535,18 +535,19 @@ test('an EBOM line all in the MBOM is greyed with a check mark, an assembly only
   assert.ok(!matched().includes('C'));
 });
 
-test('the New item button and the Create bought version action open the side panel', () => {
+test('the Create New Item button and the Create bought version action open the side panel', () => {
   const v = open({ targetId: '77' });
   const opened = [];
   v.ns.pubItemPanel = { open: (o) => opened.push(o), close: () => {} };
   v.show();
   v.ns.mbomViewer.structureRead();
   v.ns.mbomViewer.answer({ ok: true, data: mbomTree([treeLine('C', '1'), treeLine('OIL', '1', { item_id: '' })]) });
-  const tool = v.button('New Manufacturing Item');
-  assert.ok(tool, 'the toolbar has an icon button named New Manufacturing Item');
-  assert.strictEqual(tool.title, 'New Manufacturing Item');
+  const tool = v.button('Create New Item');
+  assert.ok(tool, 'the toolbar has an icon button named Create New Item');
+  assert.strictEqual(tool.title, 'Create New Item');
   v.click(tool);
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(opened)), [{ mode: 'assembly' }]);
+  assert.strictEqual(opened[0].mode, 'assembly');
+  assert.strictEqual(typeof opened[0].onCreated, 'function', 'what the dialog makes is added to the MBOM');
   assert.strictEqual(v.act(v.mbom(), 'C', 'bought'), undefined, 'the MBOM lines have no such action');
   assert.strictEqual(v.act(v.ebom(), 'TOP', 'bought'), undefined, 'the root has none');
   assert.strictEqual(v.act(v.ebom(), 'C', 'bought'), undefined, 'a component already in the MBOM has none');
@@ -614,6 +615,42 @@ test('a bought version created in the dialog is added to the MBOM in the quantit
   assert.ok(v.lines(v.mbom()).includes('B-B'), 'the bought item is added to the MBOM on the right');
   assert.strictEqual(v.act(v.ebom(), 'B', 'bought'), undefined, 'the EBOM line is in the MBOM now: it stands for B, so it has no such action');
   assert.strictEqual(v.rowOf(v.mbom(), 'B-B').querySelector('.sv-qty').textContent, '1.0', 'in the quantity of the EBOM line');
+});
+
+test('a manufacturing item made from the toolbar is added to the MBOM as a line of quantity 1, at the end when no assembly is selected', () => {
+  const { v, opened } = withPanel();
+  v.click(v.button('Create New Item'));
+  opened[0].onCreated({ id: '9', link: '/api/v3/workspaces/1/items/9', number: 'N-1', name: 'New part' });
+  assert.deepStrictEqual(v.lines(v.mbom()), ['TOP-M', 'C', 'N-1'], 'it is on the right, after the lines there are');
+  const line = v.rowOf(v.mbom(), 'N-1');
+  assert.strictEqual(line.querySelector('.sv-qty').textContent, '1.0');
+  assert.match(line.textContent, /New part/, 'with the name the form gave it');
+  assert.deepStrictEqual(v.toasts, [], 'nothing is refused');
+  const add = v.ns.mbomViewer.plan().operations.find((o) => o.op === 'add' && o.number === 'N-1');
+  assert.deepStrictEqual([add.parent, add.quantity, add.link], ['TOP', '1', '/api/v3/workspaces/1/items/9'], 'and publishing adds it to the Bill of Materials of the MBOM root (the number the panel names it by)');
+});
+
+test('a manufacturing item made from the toolbar goes inside the assembly that is selected', () => {
+  const v = open();
+  const opened = [];
+  panelWith(v, opened);
+  v.show();
+  v.ns.mbomViewer.structureRead();
+  v.click(v.rowOf(v.mbom(), 'B'));   // B holds B1, so it is where new lines go
+  v.click(v.button('Create New Item'));
+  opened[0].onCreated({ id: '9', link: '/api/v3/workspaces/1/items/9', number: 'N-1', name: 'New part' });
+  assert.deepStrictEqual(v.lines(v.mbom()), ['TOP', 'A', 'B', 'B1', 'N-1', 'C'], 'inside B, which opens to show it');
+});
+
+test('a manufacturing item made while the Bill of Materials was read again is not added to the new structure', () => {
+  const { v, opened } = withPanel();
+  v.click(v.button('Create New Item'));
+  v.ns.mbomViewer.reset();
+  v.ns.mbomViewer.structureRead();
+  v.ns.mbomViewer.answer({ ok: true, data: mbomTree([treeLine('C', '1')]) });
+  opened[0].onCreated({ id: '9', link: '/api/v3/workspaces/1/items/9', number: 'N-1', name: 'New part' });
+  assert.deepStrictEqual(v.lines(v.mbom()), ['TOP-M', 'C']);
+  assert.deepStrictEqual(v.toasts, [], 'and nothing is said');
 });
 
 test('an EBOM line a purchased part stands for gets a check mark that says a purchased part matched it', () => {

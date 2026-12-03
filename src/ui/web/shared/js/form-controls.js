@@ -292,8 +292,10 @@
     return field.input.value.trim();
   }
 
-  /** Check one field and show what is wrong with it beside it. Answers the message ('' when it is fine). */
+  /** Check one field and show what is wrong with it beside it. Answers the message ('' when it is fine). What Fusion Manage said of the value
+   *  (``refused``) is dropped: the message is now what the checks say of it. */
   function showState(record) {
+    record.refused = false;
     const message = ns.validators.check(record, valueOf(record), record.lookup);
     record.error.textContent = message;
     record.error.hidden = !message;
@@ -301,9 +303,13 @@
     return message;
   }
 
-  /** Tell the person what is wrong with a field when they leave it (not before: an empty required field is not wrong yet). */
+  /** Tell the person what is wrong with a field when they leave it (not before: an empty required field is not wrong yet). A value Fusion Manage
+   *  refused stays refused when they leave: the browser's checks cannot say it is right, so its message stays until the value is changed or Save checks again. */
   function watchFocus(record) {
-    record.wrap.addEventListener('focusout', function () { if (!blank(valueOf(record)) || record.wrap.classList.contains('invalid')) showState(record); });
+    record.wrap.addEventListener('focusout', function () {
+      if (record.refused) return;
+      if (!blank(valueOf(record)) || record.wrap.classList.contains('invalid')) showState(record);
+    });
   }
 
   /** Look at the whole form without marking any field: what is required, what is not right, and what is left to Fusion Manage. */
@@ -416,6 +422,7 @@
       field.error.textContent = message;
       field.error.hidden = false;
       field.wrap.classList.add('invalid');
+      field.refused = true;
       if (!first) first = field;
     });
     return first;
@@ -428,14 +435,14 @@
       actions: Object.assign({ options: 'products_options', picture: 'products_picture' }, deps.actions),
     };
     const controlDeps = { io: io, openLightbox: deps.openLightbox };
-    const fields = [];   // [{id, title, kind, required, validators, input, wrap, error, lookup}] of the form shown
+    const fields = [];   // [{id, title, kind, required, validators, input, wrap, error, lookup, refused (the message under it is Fusion Manage's)}] of the form shown
 
     function control(field) { return buildControl(field, controlDeps); }
 
     /** The control of ``field`` with the message under it and the element that shows it invalid. ``lookup(id)`` gives the checks another field of the form. */
     function makeRecord(field, wrap, lookup) {
       return { id: field.id, title: field.title, kind: field.kind, required: field.required, validators: field.validators,
-               input: control(field), wrap: wrap, error: errorLine(), lookup: lookup };
+               input: control(field), wrap: wrap, error: errorLine(), lookup: lookup, refused: false };
     }
 
     /** The other field of the form called ``id``, as the checks look at it. */
