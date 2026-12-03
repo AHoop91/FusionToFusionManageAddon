@@ -14,7 +14,7 @@ from typing import Any, Dict, List, NamedTuple, Optional, Tuple
 from ..auth.errors import AuthError
 from ..core.logging_setup import get_logger
 from ..core.shapes import rows_in
-from ..core.units import convert
+from ..core.units import UnitConflict, convert
 from .client import WORKSPACES, FmApiError, FmClient, last_segment
 from .workspace import WorkspaceService
 
@@ -88,7 +88,8 @@ class PicklistResolver:
     def convert_unit(self, field_id: str, text: str, unit: str) -> Optional[Tuple[str, str]]:
         """``text``, a number in ``unit``, as ``(number, unit)`` in the unit the field is set to ("mm", "kilograms").
 
-        None when the field states no unit, or its unit is not one that ``unit`` converts to; the number is then not changed.
+        None when the field states no unit or the text is no finite number; the number is then not changed. Raises ``UnitConflict`` (carrying
+        the field's unit) when the field's unit is not one that ``unit`` converts to: the number would go in the wrong unit, so the caller says so.
         """
         with self._lock:
             target = self._facts().units.get(field_id, "")
@@ -103,7 +104,7 @@ class PicklistResolver:
         converted = convert(number, unit, target)
         if converted is None:
             log.warning("Field %s is in %r, which %r does not convert to; sent as it is", field_id, target, unit)
-            return None
+            raise UnitConflict(target)
         return f"{converted:.8g}", target
 
     def fit_number(self, field_id: str, text: str) -> str:

@@ -72,6 +72,12 @@ class UnitTests(unittest.TestCase):
     def test_a_number_is_given_in_the_unit_the_field_is_set_to(self):
         self.assertEqual(self.resolver.convert_unit("LEN", "2", "cm"), ("20", "mm"))
 
+    def test_a_unit_the_field_cannot_take_is_a_conflict_that_names_the_fields_unit(self):
+        from src.core.units import UnitConflict
+        with self.assertRaises(UnitConflict) as raised:
+            self.resolver.convert_unit("LEN", "2", "kg")
+        self.assertEqual(raised.exception.args[0], "mm")
+
     def test_a_field_with_no_unit_and_text_that_is_no_finite_number_are_left_alone(self):
         self.assertIsNone(self.resolver.convert_unit("OTHER", "2", "cm"))
         for text in ("abc", "nan", "inf", ""):

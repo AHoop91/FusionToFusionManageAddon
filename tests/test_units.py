@@ -1,6 +1,6 @@
 import unittest
 
-from src.core.units import convert
+from src.core.units import UnitConflict, convert
 from src.sync.property_compare import compare_properties
 from src.config.workspace_models import FieldMapping
 
@@ -38,6 +38,22 @@ class CompareConvertsTests(unittest.TestCase):
         rows = compare_properties(properties, {}, [FieldMapping("physical:Length", "LENGTH")], {"LENGTH": "205"}, "found", None, to_field)
         row = rows[0]
         self.assertEqual((row["value"], row["unit"], row["original"], row["status"]), ("205", "mm", "20.5 cm", "match"))
+
+    def test_a_converted_row_says_so_and_keeps_the_original(self):
+        properties = [{"name": "Physical Length", "value": "20.5", "unit": "cm", "original": "20.5 cm"}]
+        rows = compare_properties(properties, {}, [FieldMapping("physical:Length", "LENGTH")], {}, "found", None, lambda f, t, u: ("205", "mm"))
+        self.assertEqual((rows[0]["converted"], rows[0]["original"]), ("1", "20.5 cm"))
+        self.assertNotIn("unit_conflict", rows[0])
+
+    def test_a_unit_the_field_cannot_take_leaves_the_value_and_names_the_fields_unit(self):
+        properties = [{"name": "Physical Mass", "value": "5", "unit": "kg", "original": "5 kg"}]
+
+        def refuse(field, text, unit):
+            raise UnitConflict("tonnes")
+
+        rows = compare_properties(properties, {}, [FieldMapping("physical:Mass", "MASS")], {}, "found", None, refuse)
+        self.assertEqual((rows[0]["value"], rows[0]["unit"], rows[0]["unit_conflict"]), ("5", "kg", "tonnes"))
+        self.assertNotIn("converted", rows[0])
 
 
 if __name__ == "__main__":

@@ -76,7 +76,7 @@ Paths are under `src/`. A "worker thread" means a thread of our own, never Fusio
 | Find a hub's id, or the user's role in it | `read_hub_id`, `read_hub_role`, `HubRoles.is_admin` | `fusion_mfg/`, `ui/actions/hub_actions.py` | [permissions.md](permissions.md) |
 | Browse a hub's projects and folders, or read a file in a hub | `FusionHubFiles` (Fusion's main thread) | `fusion_mfg/fusion_hub_files.py` | |
 | Get mass, volume or size of a component | `parse_physical`, `physical.py` | `fusion_mfg/physical.py` | |
-| Convert a unit | `convert` | `core/units.py` | |
+| Convert a unit (raises `UnitConflict` when the field cannot take it; the preview marks converted rows and flags conflicts) | `convert`, `UnitConflict` | `core/units.py` | |
 
 ## Comparing the design with Fusion Manage
 

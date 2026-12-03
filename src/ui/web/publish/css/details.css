@@ -120,6 +120,8 @@
 .pub-table tr:nth-child(2) td { border-top: 0; }
 .pub-table td.muted { color: var(--muted); }
 .pub-unit { color: var(--muted); }
+.pub-converted { color: var(--muted); cursor: help; }
+.pub-unit-conflict { margin-top: 3px; color: #8a5a00; font-size: 11px; }
 
 /* Comparison status: a dot at the right of each property. */
 .pub-status { width: 28px; text-align: center; vertical-align: middle; }

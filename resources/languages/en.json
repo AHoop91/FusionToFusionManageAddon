@@ -396,6 +396,8 @@
     "publish.pill_error_title": "Fusion Manage could not be read",
     "publish.prop_col_property": "Property",
     "publish.prop_col_fm": "Fusion Manage",
+    "publish.unit_converted": "Converted from {original} to {value} for Fusion Manage.",
+    "publish.unit_conflict": "Not converted: this value is in {unit}, but the Fusion Manage field is set to {target}.",
     "publish.prop_none": "This item has no properties.",
     "publish.prop_none_mapped": "No properties are mapped to Fusion Manage. Map fields in Settings.",
     "publish.shared_title": "Item number shared",

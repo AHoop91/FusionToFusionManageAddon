@@ -19,6 +19,7 @@ from functools import partial
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from ..config.workspace_models import FieldMapping, data_model_name
+from ..core.units import UnitConflict
 
 MATCH, MISMATCH, NEW, UNMAPPED, UNKNOWN, UNCHECKED, MULTIPLE = (
     "match", "mismatch", "new", "unmapped", "unknown", "unchecked", "multiple")
@@ -88,7 +89,8 @@ def compare_properties(properties: List[Dict[str, str]], summary: Dict[str, Any]
     Seven parameters: the design, its mappings and the item's state and fields are all inputs, and two optional helpers adjust numbers.
 
     ``convert_unit(field id, number, unit)`` gives a physical value as ``(number, unit)`` in the unit the Fusion Manage
-    field is set to, or None to leave it as it is.
+    field is set to, or None to leave it as it is. A row it converted has ``converted`` set; a row whose unit the field's unit
+    does not accept (``UnitConflict``) is left as it is and has ``unit_conflict`` set to the field's unit.
 
     ``fit_number(field id, text)`` rounds a number to the digits a Fusion Manage field holds, so a value that
     is the same at that precision (0.104455 against 0.104) is a match, not a change.
@@ -128,10 +130,16 @@ def _fitted(value: str, fit: Optional[Callable[[str], str]]) -> str:
 
 
 def _in_field_unit(field: str, value: str, extra: Dict[str, str], convert_unit: Optional[ConvertUnit]) -> Tuple[str, Dict[str, str]]:
-    """``(value, extra)`` of a physical value in the unit the field is set to (Fusion's centimetres into millimetres); as they are when it is not one."""
+    """``(value, extra)`` of a physical value in the unit the field is set to (Fusion's centimetres into millimetres); as they are when it is not one
+    (``extra`` then says ``unit_conflict`` when the field's unit and the value's cannot be converted)."""
     extra = dict(extra)
     if convert_unit and extra.get("unit") and value:
-        converted = convert_unit(field, value, extra["unit"])
+        try:
+            converted = convert_unit(field, value, extra["unit"])
+        except UnitConflict as conflict:
+            extra["unit_conflict"] = str(conflict.args[0])
+            return value, extra
         if converted:
             value, extra["unit"] = converted
+            extra["converted"] = "1"
     return value, extra

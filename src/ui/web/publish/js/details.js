@@ -250,11 +250,21 @@
 
   /** Value cell: long text wraps, with its unit after it in a muted tone. ``shown`` is the value as Fusion Manage will hold it
    *  (a number cut to its field's digits); the tooltip is ``original`` (the Data Model's own number and unit) when there is one, else the full value. */
-  function valueCell(value, shown, unit, original) {
+  function valueCell(value, shown, unit, original, note) {
     const text = shown || value;
     const td = el('td', text ? '' : 'muted', text || '-');
     if (text && unit) td.appendChild(el('span', 'pub-unit', ' ' + unit));
     if (original || value) td.title = original || value;
+    if (text && note && note.converted) {   // Fusion's number was put in the field's unit: say so, and what it was
+      const mark = el('span', 'pub-converted', ' ⇄');
+      td.title = t('publish.unit_converted', { original: original, value: text + ' ' + unit });
+      mark.setAttribute('aria-label', td.title);
+      td.appendChild(mark);
+    }
+    if (text && note && note.conflict) {   // sent in its own unit to a field set to another: the one case that can be wrong without a sign
+      const warn = el('div', 'pub-unit-conflict', t('publish.unit_conflict', { unit: unit, target: note.conflict }));
+      td.appendChild(warn);
+    }
     return td;
   }
 
@@ -312,7 +322,7 @@
       const tr = el('tr');
       const hasFm = r.fm_field && r.fm_value;
       const cells = [[t('publish.prop_col_property'), el('td', '', r.name)],
-                     [t('publish.col_component'), valueCell(r.value, r.shown, r.unit, r.original)]];
+                     [t('publish.col_component'), valueCell(r.value, r.shown, r.unit, r.original, { converted: r.converted, conflict: r.unit_conflict })]];
       if (withFm) cells.push([t('publish.prop_col_fm'), valueCell(hasFm ? r.fm_value : '', '', r.unit)]);
       cells.forEach(function (c) {
         c[1].setAttribute('data-label', c[0]);

@@ -7,6 +7,10 @@ centimeters``, ``kilograms per cubic centimeter``), and only units of the same d
 
 from typing import Dict, Optional, Tuple
 
+class UnitConflict(ValueError):
+    """A number cannot be given in the unit a field is set to (an unknown unit, or one of another kind); ``args[0]`` is that unit."""
+
+
 Unit = Tuple[Tuple[int, int], float]   # (powers of length and of mass, size in metres and kilograms)
 
 _ATOMS: Dict[str, Unit] = {}
