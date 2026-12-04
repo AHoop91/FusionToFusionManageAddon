@@ -601,5 +601,6 @@
     load: function () { bridge.send('get_settings'); },
     publish: function () { if (roleState === 'admin') saveToHub(); },   // Save & Publish from the Language tab
     roleState: function () { return roleState; },   // '', 'pending', 'admin', 'member' or 'unknown'
+    hubId: function () { return hubId; },   // the hub the form's values belong to
   };
 })(window.MfgUi);

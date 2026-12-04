@@ -3,9 +3,10 @@
 import unittest
 from types import SimpleNamespace
 
+from src.config.workspace_models import ITEM_ASSET_FIELD, ITEM_LINEAGE_FIELD, ITEMS_KIND, KINDS_BY_ID
 from src.fm.client import FmApiError
 from src.fm.components import ComponentService
-from src.fm.mbom import ITEM_ASSET_FIELD, ITEM_LINEAGE_FIELD, WORKING_FIELD, MbomService
+from src.fm.mbom import WORKING_FIELD, MbomFieldsMissing, MbomService
 
 LINEAGE = "urn:adsk.wipprod:dm.lineage:4A7qrWmaTuG0eOal8ycK3w"
 ASSET = "gEDHlC30rZcLLOTVGJMj9m_aga"
@@ -149,6 +150,59 @@ class NumberTakenTests(unittest.TestCase):
         client.get_json = lambda path: asked.append(path) or found()
         MbomService(client).number_taken("242", "101-00001-B")
         self.assertIn("revision=1", asked[0])
+
+
+class FieldsGoneTests(unittest.TestCase):
+    """A search that fails because the Items workspace lost the lineage or asset field it was set up with."""
+
+    def setUp(self):
+        ComponentService.forget()   # what an earlier test kept of the record is not this test's
+        self.addCleanup(ComponentService.forget)
+
+    @staticmethod
+    def _client(have, record=RECORD, readable=True):
+        """A client whose search fails with a 400, and whose workspace has the fields ``have`` (or cannot be read when not ``readable``)."""
+        class Gone(Client):
+            def get_json(self, path):
+                if path.endswith("/fields"):
+                    if not readable:
+                        raise FmApiError("HTTP 500", 500)
+                    return {"fields": [{"__self__": f"/api/v3/workspaces/242/fields/{i}", "name": i} for i in have]}
+                return super().get_json(path)
+
+            def send_json(self, *args, **kwargs):
+                raise FmApiError("HTTP 400", 400)
+        return Gone(record=record)
+
+    def test_a_failed_search_names_the_fields_the_workspace_no_longer_has(self):
+        with self.assertRaises(MbomFieldsMissing) as caught:
+            MbomService(self._client(["NUMBER", ITEM_LINEAGE_FIELD])).find("242", LINEAGE, LINK, "NUMBER")
+        self.assertEqual(caught.exception.fields, [ITEM_ASSET_FIELD])
+        self.assertTrue(str(caught.exception).startswith("[missing-fields:" + ITEM_ASSET_FIELD + "] "))
+
+    def test_the_fields_looked_for_are_the_ones_the_items_schema_needs(self):
+        needed = [need.field_id for need in KINDS_BY_ID[ITEMS_KIND].schema.fields]
+        with self.assertRaises(MbomFieldsMissing) as caught:
+            MbomService(self._client(["NUMBER"])).find("242", LINEAGE, LINK, "NUMBER")
+        self.assertEqual(caught.exception.fields, needed)
+        self.assertEqual(set(needed), {ITEM_LINEAGE_FIELD, ITEM_ASSET_FIELD}, "the search is made on these two: if the schema asks for more, decide here which the search uses")
+        self.assertEqual(str(caught.exception).split("]")[0], "[missing-fields:" + ",".join(needed))
+
+    def test_the_items_of_a_component_say_it_too(self):
+        with self.assertRaises(MbomFieldsMissing) as caught:
+            MbomService(self._client([], record=OfComponentTests.BOTH)).of_component("242", LINK, "NUMBER")
+        self.assertEqual(caught.exception.fields, [ITEM_LINEAGE_FIELD, ITEM_ASSET_FIELD])
+
+    def test_a_failed_search_with_both_fields_in_place_is_reported_as_it_was(self):
+        with self.assertRaises(FmApiError) as caught:
+            MbomService(self._client([ITEM_LINEAGE_FIELD, ITEM_ASSET_FIELD])).find("242", LINEAGE, LINK, "NUMBER")
+        self.assertNotIsInstance(caught.exception, MbomFieldsMissing)
+
+    def test_a_failed_search_whose_fields_cannot_be_read_is_reported_as_it_was(self):
+        with self.assertRaises(FmApiError) as caught:
+            MbomService(self._client([], readable=False)).find("242", LINEAGE, LINK, "NUMBER")
+        self.assertNotIsInstance(caught.exception, MbomFieldsMissing)
+        self.assertEqual(str(caught.exception), "HTTP 400")
 
 
 if __name__ == "__main__":

@@ -24,7 +24,7 @@ function setup() {
   const sent = [];
   const handlers = {};
   ns.bridge = { send: (action, payload) => sent.push({ action, payload }), on: (action, fn) => { handlers[action] = fn; } };
-  ['../shared/js/picker.js', '../shared/js/validators.js', '../shared/js/form-controls.js', '../shared/js/section.js', 'js/ui.js', 'js/item-panel.js'].forEach((src) => run(w, src));
+  ['../shared/js/picker.js', '../shared/js/validators.js', '../shared/js/form-controls.js', '../shared/js/section.js', '../shared/js/setup-error.js', 'js/ui.js', 'js/item-panel.js'].forEach((src) => run(w, src));
   const $ = (sel) => w.document.querySelector(sel);
   const s = {
     w, ns, sent, handlers, $,

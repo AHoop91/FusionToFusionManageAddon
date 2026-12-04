@@ -80,6 +80,10 @@ class SourceField:
 
 COMPONENT_LOOKUPS = "CUSTOM_LOOKUP_WS_COMPONENTS"   # starts the name of every picklist that lists the items of the Components workspace
 
+# The derived fields of the Items workspace that copy the lineage id and the asset id of an item's component: every search for the items of a design uses both.
+ITEM_LINEAGE_FIELD = "COMPONENT_LINEAGE_URN"
+ITEM_ASSET_FIELD = "COMPONENT_ASSET_URN"
+
 WORKSPACE_KINDS = [
     # The item BOM is always published, so its permissions are required.
     WorkspaceKind("items",
@@ -89,7 +93,8 @@ WORKSPACE_KINDS = [
                    DefaultMapping("material", "MATERIAL"),
                    DefaultMapping("physical:Height", "HEIGHT"), DefaultMapping("physical:Width", "WIDTH"),
                    DefaultMapping("physical:Length", "LENGTH"), DefaultMapping("physical:Mass", "ITEM_WEIGHT")),
-                  "CUSTOM_LOOKUP_WS_COMPONENTS_ALL_INCLUDING_WORKING"),
+                  "CUSTOM_LOOKUP_WS_COMPONENTS_ALL_INCLUDING_WORKING",
+                  schema=WorkspaceSchema(fields=(FieldNeed(ITEM_LINEAGE_FIELD), FieldNeed(ITEM_ASSET_FIELD)))),
     # Product Portfolio Management: the workspace, the field of the Primary Component and the Variants grid.
     WorkspaceKind("portfolio",
                   ("view_items",), mapped=False, revision_only=False, assign=True,

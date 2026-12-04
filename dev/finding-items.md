@@ -66,6 +66,23 @@ What the help pages document, and the code relies on:
 - A row has no entry for a field it leaves blank. The Variants Grid column was asked for and the row came back with no entry for it, so how v1 answers a Grid column that has rows is still **Assumed** (`V1Row.entries` keeps every entry, in case it comes once for each grid row).
 - A search that matches nothing is answered `204` with no body (log of 2026-11-19, workspace 242, a filter on the derived fields `COMPONENT_LINEAGE_URN` and `COMPONENT_ASSET_URN`), not with a `totalResultCount` of 0. `V1SearchService.page` reads it as no rows. The same search on `COMPONENT_LINEAGE_URN` alone with the filter `IS` (15) answered 200 with the three items made from the design.
 
+## When the Items workspace lacks the lineage or asset field
+
+The items of a design are found by the derived fields `COMPONENT_LINEAGE_URN` and `COMPONENT_ASSET_URN` (`ITEM_LINEAGE_FIELD` and `ITEM_ASSET_FIELD` in `config/workspace_models.py`). The Items kind's `schema` names them, and that is the one place that says which fields the workspace must have. Two checks read it:
+
+- **At setup.** `WorkspaceService.validate` checks the schema (`fm/workspace_schema.py`). A workspace that lacks a field is not valid, and its answer carries `missing_fields`, the ids. The Settings page switches the feature off, saves that on this computer (`switch_off_workspace`, which saves nothing else of the form) and shows `ns.setupError.show` with Try again and Cancel. Fields that could not be read are never said to be missing: the answer then holds the reason they could not be read, and no `missing_fields`.
+- **Later.** Someone may change or remove a field in Fusion Manage after the workspace was set up, and the v1 search then fails. `MbomService._search` asks the workspace for its fields, once, and only when the search failed (a search that finds nothing is not a failure), and raises `MbomFieldsMissing` (an `FmApiError`) when a field of the schema is gone. When none is gone, or the fields cannot be read, the search's own error is raised as it was.
+
+`MbomFieldsMissing` passes through code that turns an error into text, so its message starts with a mark, `[missing-fields:ID,ID] `, then the sentence for the user (`MISSING_MARK` in `fm/mbom.py`). `ns.setupError.parse` (`ui/web/shared/js/setup-error.js`) finds the mark anywhere in a message, because the Item panel and Export put "Fusion Manage search failed: " in front of it, and gives the ids and the text without the mark. The mark and `parse` are the two ends of one contract: change them together (`tests/test_mbom.py` holds one end, `tests/js/setup_error.test.js` the other).
+
+| Page | What it does with it |
+| --- | --- |
+| Publish | `errorState` in `publish/js/ui.js` shows the dialog (`ns.setupError.show`), and the section says it in short |
+| Item panel | `message` in `item/js/item.js` shows `ns.setupError.card` in place of the item, with Retry |
+| Export window | `ns.exportItems.lost()` gives the reason, and `export-page.js` turns the Item destination off with it and leaves Component |
+
+A page never shows the mark itself. The Export run and its look at the files do not search for items: the window sends the item its table listed, and `ExportDialog._chosen_item` refuses an Item destination with any other, so the mark cannot reach the "Export failed" text through them.
+
 ## What Fusion Manage answers
 
 The v1 answer below is **Seen**. No v3 search answer is in the add-in log, so every other key is **Assumed** from the code and tests (`tests/test_items_search.py`, `tests/test_item_search.py`, `tests/test_search_query.py` (all of `v3_search.py`), `tests/test_components.py`).

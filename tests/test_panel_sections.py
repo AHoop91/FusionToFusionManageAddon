@@ -6,8 +6,9 @@ import unittest
 from unittest import mock
 
 from src.config.models import ConnectionSettings
-from src.config.workspace_models import ITEM_NUMBER_SOURCE, FieldMapping, WorkspaceConfig
+from src.config.workspace_models import ITEM_ASSET_FIELD, ITEM_NUMBER_SOURCE, FieldMapping, WorkspaceConfig
 from src.core.cancel import CancelToken, Cancelled
+from src.fm.mbom import MbomFieldsMissing
 from src.publish import panel_sections
 from src.publish.panel_sections import PublishSections
 from tests.hub_fixtures import auth_of, capture
@@ -351,6 +352,13 @@ class SectionTests(unittest.TestCase):
         panel_sections.MbomService.return_value.find.side_effect = RuntimeError("no such field")
         done = self.fx.ask_loaded("mbom")
         self.assertEqual((done["ok"], done["message"]), (False, "no such field"))
+
+    def test_a_workspace_that_lost_a_field_is_reported_with_the_mark_the_panel_reads(self):
+        lost = MbomFieldsMissing([ITEM_ASSET_FIELD])
+        panel_sections.MbomService.return_value.find.side_effect = lost
+        done = self.fx.ask_loaded("mbom")
+        self.assertEqual((done["ok"], done["message"]), (False, str(lost)))
+        self.assertTrue(done["message"].startswith(f"[missing-fields:{ITEM_ASSET_FIELD}] "))
 
     def test_an_unmapped_item_number_is_reported_not_searched(self):
         self.fx.config.config.workspaces.get.return_value = WorkspaceConfig(workspace_id="242")

@@ -7,7 +7,7 @@
  * for why they could not be listed). ``state()`` is ``finding`` (not answered yet), ``failed``, ``none``, ``one`` or ``several``. The one item is
  * picked at once; with several none is until the user picks. ``selected()`` is the id picked ("" when none), ``current()`` the item picked (or
  * null), ``reset()`` forgets the pick, ``recordUrl()`` the page of the component's record in Fusion Manage, ``note()`` the words for no items or a
- * failure. ``#export-items`` holds the table, or grey bars while the items are looked for.
+ * failure, ``lost()`` why the items cannot be found when the Items workspace has lost the field they are found by (else ""). ``#export-items`` holds the table, or grey bars while the items are looked for.
  */
 (function (ns) {
   'use strict';
@@ -21,6 +21,8 @@
   let result = null;   // Python's answer; null while it is awaited
   let chosen = '';
   let componentUrl = '';   // the page of the component's own record in Fusion Manage ("" when it has none)
+  let reason = '';   // why the items could not be listed, without the mark Python puts on the failure of a lost field
+  let fieldsLost = false;   // whether that is because the Items workspace has lost the lineage or asset field the items are found by
 
   function init(hostApi) { host = hostApi; }
 
@@ -76,6 +78,9 @@
   /** Take in the answer: the one item is picked at once, as the Item panel opens it; with several the user picks. */
   function show(answer) {
     result = answer;
+    const gone = answer && answer.error ? ns.setupError.parse(answer.error) : null;
+    reason = gone ? gone.text : (answer && answer.error) || '';
+    fieldsLost = !!gone;
     componentUrl = answer ? answer.component_url || '' : '';
     chosen = answer && !answer.error && answer.items.length === 1 ? answer.items[0].id : '';
     paintTable();
@@ -99,12 +104,15 @@
   /** What to say in place of an item: why the items could not be listed, or that there are none; "" when there are items. */
   function note() {
     const s = state();
-    if (s === 'failed') return result.error;
+    if (s === 'failed') return reason;
     return s === 'none' ? t('export.items_none') : '';
   }
+
+  /** Why the items cannot be found, when the Items workspace has lost the lineage or asset field they are found by; "" when that is not the reason. */
+  function lost() { return fieldsLost ? reason : ''; }
 
   /** The page of the component's record in Fusion Manage ("" when it has none, or it is not known yet). */
   function recordUrl() { return componentUrl; }
 
-  ns.exportItems = { recordUrl: recordUrl, init: init, show: show, reset: reset, state: state, selected: selected, current: current, note: note };
+  ns.exportItems = { recordUrl: recordUrl, init: init, show: show, reset: reset, state: state, selected: selected, current: current, note: note, lost: lost };
 })(window.MfgUi);

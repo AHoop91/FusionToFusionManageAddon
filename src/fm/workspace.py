@@ -27,7 +27,7 @@ from .item_view import not_shown
 from .permissions import REFUSED, missing, parse_granted, title
 from .pages import field_id
 from .sections import SectionService, _field_refs, parse_sections
-from .workspace_schema import problems as schema_problems, read_layout
+from .workspace_schema import layout_of_fields, missing_fields, needs_layout, problems as schema_problems, read_layout
 
 log = get_logger("fm.workspace")
 
@@ -182,9 +182,9 @@ class WorkspaceService:
         if kind.kind_id == ITEMS_KIND and not fields_error:   # only the Items workspace's copy checklist in Settings lays the fields out by section
             self._place(fields, workspace_id)
         if kind.schema is not None:
-            wrong = fields_error or self._schema_problem(kind, name, workspace_id, fields)
+            wrong, lacking = (fields_error, []) if fields_error else self._schema_problem(kind, name, workspace_id, fields)
             if wrong:
-                return _verdict(kind, False, wrong)
+                return {**_verdict(kind, False, wrong), "missing_fields": lacking}   # the ids it lacks: the page names them in a dialog
         picklists = {} if fields_error else self._picklists(fields)
         grid, grid_error = self.grid_fields(base) if kind.assign else ([], "")   # only a workspace that has a Variants grid is asked for its columns
         return {**_verdict(kind, True, t("data.fm_workspace_valid", name=name)), "fields": fields, "picklists": picklists, "fields_error": fields_error,
@@ -214,16 +214,20 @@ class WorkspaceService:
             return {}
         return {i: s for i, s in layouts.items() if s.get("sectionType") != CLASSIFICATION_SECTION}   # classification data is not copied: its fields are in no section offered
 
-    def _schema_problem(self, kind: WorkspaceKind, name: str, workspace_id: str, fields: List[Field]) -> str:
-        """Why the workspace is not one the kind can work with ("" when it has everything its schema needs)."""
+    def _schema_problem(self, kind: WorkspaceKind, name: str, workspace_id: str, fields: List[Field]) -> Tuple[str, List[str]]:
+        """``(why, missing)``: why the workspace is not one the kind can work with ("" when it has everything its schema needs), and the ids of the
+        fields it lacks (none when it could not be read)."""
         try:
-            layout = read_layout(self._client, workspace_id, fields)
+            layout = read_layout(self._client, workspace_id, fields) if needs_layout(kind.schema) else layout_of_fields(fields)
         except FmApiError as exc:
-            return t("data.schema_not_read", name=name, reason=exc)
+            return t("data.schema_not_read", name=name, reason=exc), []
         except AuthError as exc:
-            return t("data.fm_not_signed_in", reason=exc)
+            return t("data.fm_not_signed_in", reason=exc), []
         lacking = schema_problems(kind.schema, layout)
-        return t("data.schema_not_matching", name=name, kind=kind_texts(kind)[0], problems="; ".join(lacking)) if lacking else ""
+        if not lacking:
+            return "", []
+        why = t("data.schema_not_matching", name=name, kind=kind_texts(kind)[0], problems="; ".join(lacking))
+        return why, missing_fields(kind.schema, layout)
 
     def _picklists(self, fields: List[Field]) -> Dict[str, Options]:
         """The options of the picklists the fields use, ``{lookup: options}``; a field whose list could not be loaded is left as plain text."""

@@ -157,7 +157,9 @@
   function message(text, isError) {
     setLoading(false);
     showTab('item');
-    $('item-body').replaceChildren(el('p', 'item-message ' + (isError ? 'error' : 'muted'), text));
+    const gone = isError ? ns.setupError.parse(text) : null;   // the Items workspace has lost its lineage or asset field
+    $('item-body').replaceChildren(gone ? ns.setupError.card(gone.fields, function () { bridge.send('refresh_item_view'); })
+                                       : el('p', 'item-message ' + (isError ? 'error' : 'muted'), text));
   }
 
   function openLightbox(src) {

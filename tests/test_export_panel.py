@@ -5,8 +5,10 @@ import types
 import unittest
 from unittest import mock
 
+from src.config.workspace_models import ITEM_ASSET_FIELD
 from src.core.cancel import Cancelled
 from src.core.i18n import t
+from src.fm.mbom import MbomFieldsMissing
 from tests.test_item_panel_context import Setup, export_panel, fusion_selection
 from tests.without_fusion import fusion_modules_stubbed
 
@@ -321,6 +323,14 @@ class WarmExportItemsTests(ExportSetup):
         self.warm()
         self.found.assert_called_once_with({"target": "PN-1", "items": [], "error": "no record", "component_url": "https://acme/component"})
         self.assertFalse(self.exporter.knows_item("PN-1", "17195"))
+
+    def test_a_workspace_that_lost_a_field_is_told_with_the_mark_the_window_reads(self):
+        said = ValueError("Fusion Manage search failed: " + str(MbomFieldsMissing([ITEM_ASSET_FIELD])))
+        self.uploads.items_at.side_effect = said
+        self.warm()
+        error = self.found.call_args.args[0]["error"]
+        self.assertEqual(error, str(said))
+        self.assertIn(f"[missing-fields:{ITEM_ASSET_FIELD}] ", error)
 
     def test_a_record_that_cannot_be_read_is_told_with_no_link_and_no_items(self):
         self.uploads.link_of.side_effect = LookupError("no record")

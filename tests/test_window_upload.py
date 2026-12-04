@@ -8,7 +8,8 @@ import unittest
 from unittest import mock
 
 from src.config.models import ConnectionSettings
-from src.config.workspace_models import ITEMS_KIND
+from src.config.workspace_models import ITEM_ASSET_FIELD, ITEM_LINEAGE_FIELD, ITEMS_KIND
+from src.fm.mbom import MbomFieldsMissing
 from tests.hub_fixtures import auth_of, capture, config_of, items_workspace
 
 
@@ -285,6 +286,15 @@ class FindItemTests(unittest.TestCase):
         self.assertEqual(listed[0]["url"], self.module.page_url("https://acme.example", "acme", "242", "9"))   # the item's page in Fusion Manage, to open it
         self.records.assert_called_once_with(REF, "Gear", None)
         self.assertEqual(service.return_value.of_component.call_args.args[:2], ("242", LINK))
+
+    def test_a_workspace_that_lost_a_field_keeps_the_mark_the_window_reads_in_the_search_failed_text(self):
+        service = self._search([])
+        lost = MbomFieldsMissing([ITEM_LINEAGE_FIELD, ITEM_ASSET_FIELD])
+        service.return_value.of_component.side_effect = lost
+        with self.assertRaises(ValueError) as caught:
+            self.upload.items_of("Gear", REF, CONTEXT)
+        self.assertIn(str(lost), str(caught.exception))
+        self.assertIn(f"[missing-fields:{ITEM_LINEAGE_FIELD},{ITEM_ASSET_FIELD}] ", str(caught.exception))
 
     def test_the_page_of_the_components_own_record_is_made_from_its_link(self):
         self._search([])

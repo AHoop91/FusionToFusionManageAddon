@@ -6,7 +6,8 @@ import unittest
 from unittest import mock
 
 from src.config.models import ConnectionSettings
-from src.config.workspace_models import ITEMS_KIND
+from src.config.workspace_models import ITEM_ASSET_FIELD, ITEMS_KIND
+from src.fm.mbom import MbomFieldsMissing
 from tests.hub_fixtures import auth_of, capture, config_of, items_workspace
 from tests.without_fusion import fusion_modules_stubbed
 
@@ -174,6 +175,16 @@ class ReadTests(Setup):
     def test_a_component_with_no_reference_cannot_be_looked_for(self):
         with self.assertRaises(ValueError):
             self.panel._items_of_component(mock.Mock(), mock.Mock(), item_panel.Subject("PN-1", "PN-1"), mock.Mock())
+
+    def test_a_workspace_that_lost_a_field_keeps_the_mark_the_page_reads_in_the_search_failed_text(self):
+        self.panel._numbers.record_link = mock.Mock(return_value="/api/v3/workspaces/57/items/1")
+        lost = MbomFieldsMissing([ITEM_ASSET_FIELD])
+        with mock.patch.object(item_panel, "MbomService") as service:
+            service.return_value.of_component.side_effect = lost
+            with self.assertRaises(ValueError) as caught:
+                self.panel._items_of_component(mock.Mock(), mock.Mock(), item_panel.Subject("PN-1", "PN-1", "ref"), mock.Mock())
+        self.assertIn(str(lost), str(caught.exception))
+        self.assertIn(f"[missing-fields:{ITEM_ASSET_FIELD}] ", str(caught.exception))
 
     def test_settings_that_cannot_be_read_are_the_answer_and_nothing_is_read(self):
         self.config.effective_settings.side_effect = RuntimeError("settings unreadable")

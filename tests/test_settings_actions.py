@@ -1,18 +1,21 @@
 """Reading and saving the settings from the panel. Run: python -m unittest discover tests"""
 
+import os
+import tempfile
 import unittest
 from types import SimpleNamespace
 from unittest import mock
 
+from src.config.config_service import ConfigService
 from src.config.export_models import ExportSettings
 from src.config.models import AppConfig, ConnectionSettings
-from src.config.workspace_models import MakeBuyConfig
+from src.config.workspace_models import ITEM_NUMBER_SOURCE, FieldMapping, MakeBuyConfig, WorkspaceSettings
 from tests.without_fusion import fusion_modules_stubbed
 
 # The actions package imports Fusion's modules (for its dialogs), which only Fusion has.
 with fusion_modules_stubbed():
     from src.ui.actions import settings_actions
-    from src.ui.actions.settings_actions import hub_changed, register_settings_actions, save_settings, settings_payload
+    from src.ui.actions.settings_actions import hub_changed, register_settings_actions, save_settings, settings_payload, switch_off_workspace
     from src.ui.message_bridge import MessageBridge
 
 
@@ -137,3 +140,87 @@ class RegisterTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SwitchOffTests(unittest.TestCase):
+    def setUp(self):
+        self.stored = AppConfig(local=ConnectionSettings(client_id="cid", tenant="acme"))
+        self.stored.workspaces.get("items").workspace_id = "242"
+        self.stored.workspaces.get("portfolio").workspace_id = "9"
+        self.service = config_service(self.stored)
+
+    def saved(self):
+        return self.service.update.call_args[0][1]
+
+    def test_the_workspace_is_switched_off_and_kept(self):
+        self.assertEqual(switch_off_workspace(self.service, {"hub_id": "hub-1", "kind": "items"}), {"saved": True})
+        items = self.saved().get("items")
+        self.assertEqual((items.enabled, items.workspace_id), (False, "242"))
+        self.assertTrue(self.saved().get("portfolio").enabled, "the other kind is left as it is")
+
+    def test_with_clear_the_workspace_is_forgotten_too(self):
+        switch_off_workspace(self.service, {"hub_id": "hub-1", "kind": "items", "clear": True})
+        items = self.saved().get("items")
+        self.assertEqual((items.enabled, items.workspace_id), (False, ""))
+        self.assertEqual(self.saved().get("portfolio").workspace_id, "9")
+
+    def test_only_the_workspaces_are_saved_and_the_settings_in_use_are_not_edited_in_place(self):
+        switch_off_workspace(self.service, {"hub_id": "hub-1", "kind": "items", "clear": True})
+        self.assertIs(self.service.update.call_args[0][0], self.stored.local)
+        self.assertEqual(len(self.service.update.call_args[0]), 2)   # the export settings are kept
+        self.assertTrue(self.stored.workspaces.get("items").enabled)
+        self.assertEqual(self.stored.workspaces.get("items").workspace_id, "242")
+
+    def test_problems_with_the_saved_settings_are_answered_and_nothing_is_saved(self):
+        self.service.update.return_value = ["bad"]
+        self.assertIn("problems", switch_off_workspace(self.service, {"hub_id": "hub-1", "kind": "items"}))
+
+    def test_another_hub_or_an_unknown_kind_is_refused(self):
+        with self.assertRaises(ValueError):
+            switch_off_workspace(self.service, {"hub_id": "other", "kind": "items"})
+        with self.assertRaises(ValueError):
+            switch_off_workspace(self.service, {"hub_id": "hub-1", "kind": "nothing"})
+        self.service.update.assert_not_called()
+
+    def test_it_is_registered_on_the_bridge(self):
+        bridge = MessageBridge()
+        register_settings_actions(bridge, self.service)
+        self.assertEqual(bridge.dispatch("switch_off_workspace", '{"hub_id": "hub-1", "kind": "items"}')["result"], {"saved": True})
+
+
+class SwitchOffSavedTests(unittest.TestCase):
+    """What ``switch_off_workspace`` asks to save is accepted by the real ``ConfigService`` and is what a restart reads (the tests above use a stand-in)."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = os.path.join(folder.name, "config.json")
+        self.service = ConfigService(self.path, hub_aware=True)
+        self.service.use_hub("hub-1", "Hub One")
+        workspaces = WorkspaceSettings()
+        items = workspaces.get("items")
+        items.workspace_id, items.component_field = "242", "COMPONENT"
+        items.mappings = [FieldMapping(source=ITEM_NUMBER_SOURCE, fm_field_id="NUMBER")]
+        items.make_buy = MakeBuyConfig(**MakeBuySettingsTests.CHOSEN)
+        self.assertEqual(self.service.update(ConnectionSettings(client_id="cid", tenant="acme"), workspaces), [])
+        self.told = []
+        self.service.on_change(lambda: self.told.append(True))
+
+    def restarted(self):
+        again = ConfigService(self.path, hub_aware=True)
+        again.use_hub("hub-1", "Hub One")
+        return again.config.workspaces.get("items")
+
+    def test_switching_off_is_saved_and_the_commands_are_told(self):
+        self.assertEqual(switch_off_workspace(self.service, {"hub_id": "hub-1", "kind": "items"}), {"saved": True})
+        items = self.restarted()
+        self.assertEqual((items.enabled, items.workspace_id), (False, "242"))
+        self.assertTrue(self.service.items_setup_problem(), "the ribbon commands are greyed out")
+        self.assertEqual(self.told, [True])
+
+    def test_clearing_forgets_the_workspace_and_keeps_the_rest(self):
+        self.assertEqual(switch_off_workspace(self.service, {"hub_id": "hub-1", "kind": "items", "clear": True}), {"saved": True})
+        items = self.restarted()
+        self.assertEqual((items.enabled, items.workspace_id), (False, ""))
+        self.assertEqual([m.fm_field_id for m in items.mappings], ["NUMBER"])
+        self.assertEqual((items.component_field, items.make_buy.suffix), ("COMPONENT", "-B"))

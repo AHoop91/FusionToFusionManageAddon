@@ -23,17 +23,6 @@
     return icon;
   }
 
-  /** Show a dialog overlay and focus ``focus``; Escape or a click outside closes it. Returns the function that closes it. */
-  function present(overlay, focus) {
-    function close() { document.removeEventListener('keydown', onKey); overlay.remove(); }
-    function onKey(e) { if (e.key === 'Escape') close(); }
-    overlay.addEventListener('mousedown', function (e) { if (e.target === overlay) close(); });
-    document.addEventListener('keydown', onKey);
-    document.body.appendChild(overlay);
-    focus.focus();
-    return close;
-  }
-
   /** Ask before "Add default fields" replaces the mapped fields; ``onYes`` runs if the user agrees; ``kind`` names the workspace. */
   function confirmDefaults(kind, onYes) {
     const overlay = el('div', 'ws-dialog-overlay');
@@ -64,7 +53,7 @@
     box.appendChild(actions);
     overlay.appendChild(box);
 
-    const close = present(overlay, cancel);
+    const close = ns.modal.present(overlay, cancel);
     cancel.addEventListener('click', close);
     ok.addEventListener('click', function () { close(); onYes(); });
   }
@@ -96,7 +85,7 @@
     actions.appendChild(close);
     box.appendChild(actions);
     overlay.appendChild(box);
-    close.addEventListener('click', present(overlay, close));
+    close.addEventListener('click', ns.modal.present(overlay, close));
   }
 
   ns.info = { tip: infoTip, confirmDefaults: confirmDefaults, unauthorized: unauthorized };

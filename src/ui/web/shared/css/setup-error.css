@@ -1,0 +1,12 @@
+/* The dialog and the card for an Items workspace that lacks the lineage or asset field (shared/js/setup-error.js), on every page that says so. */
+.se-overlay { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(0, 0, 0, .5); }
+.se-box { width: 100%; max-width: 440px; max-height: 100%; overflow: auto; padding: 28px 28px 22px; background: #fff; border-radius: 8px; font-size: 13px; text-align: center; box-shadow: 0 11px 15px -7px rgba(0, 0, 0, .2), 0 24px 38px 3px rgba(0, 0, 0, .14), 0 9px 46px 8px rgba(0, 0, 0, .12); }
+.se-icon { display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; margin-bottom: 14px; border-radius: 50%; background: #fbeeee; color: #c25252; }
+.se-icon svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.se-title { margin: 0 0 6px; font-size: 18px; font-weight: 600; }
+.se-text { margin: 0 0 12px; color: var(--muted); line-height: 1.5; }
+.se-what { margin-bottom: 6px; }
+.se-fields { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0 0 14px; }
+.se-field { padding: 3px 10px; border: 1px solid #e3b4b4; border-radius: 4px; background: #fbeeee; color: #a33a3a; font-size: 12px; font-weight: 600; }
+.se-card { max-width: 440px; margin: 48px auto; padding: 28px 28px 22px; border: 1px solid var(--border); border-radius: 8px; background: #fff; font-size: 13px; text-align: center; }
+.se-actions { display: flex; justify-content: center; gap: 8px; margin-top: 20px; }

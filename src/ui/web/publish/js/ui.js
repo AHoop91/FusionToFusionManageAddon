@@ -122,6 +122,8 @@
 
   /** Centred failure message with a warning icon and a Retry button. A timeout gets its own wording. */
   function errorState(message, onRetry) {
+    const gone = ns.setupError.parse(message);   // the Items workspace has lost its lineage or asset field: the dialog says which, the card says it in short
+    if (gone) { message = gone.text; ns.setupError.show(gone.fields, onRetry); }
     const timedOut = /timed out|timeout/i.test(message || '');
     const card = el('div', 'card pub-empty pub-error-state');
     // A clock for a timeout, a warning triangle for anything else.

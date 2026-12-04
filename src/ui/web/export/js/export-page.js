@@ -93,6 +93,15 @@
     const answer = itemsAnswer;
     itemsAnswer = null;
     ns.exportItems.show(answer);
+    applyLost();
+  }
+
+  /** The Items workspace has lost the field the items are found by: the Item destination is off, with the reason, and Component stays. */
+  function applyLost() {
+    const lost = ns.exportItems.lost();
+    if (!context || !lost) return;
+    context.destinations.forEach(function (d) { if (d.key === 'item') { d.reason = lost; d.checking = false; } });
+    if (destination === 'item') destination = preferred();
   }
 
   /** The destination the format chosen starts on (set in Preferences, on the Export tab) when it can be used, else the first that can. */
@@ -416,6 +425,7 @@
     context.destinations.forEach(function (d) { d.reason = access[d.key] || ''; d.checking = false; });
     const chosen = context.destinations.filter(function (d) { return d.key === destination && !d.reason; })[0];
     if (!chosen) destination = preferred();
+    applyLost();   // the permission check does not know what was found to be missing
   }
 
   /** The permission check has not answered in good time: say so on the destinations that were waiting, instead of shimmering on. */

@@ -3,7 +3,7 @@
 import unittest
 
 from src.auth.errors import AuthError
-from src.config.workspace_models import WorkspaceKind
+from src.config.workspace_models import ITEM_ASSET_FIELD, ITEM_LINEAGE_FIELD, KINDS_BY_ID, WorkspaceKind
 from src.fm.client import FmApiError
 from src.fm.sections import SectionService
 from src.fm.workspace import MAX_OPTIONS, OPTIONS_PAGE, WorkspaceService
@@ -54,6 +54,37 @@ class ValidateTests(unittest.TestCase):
         result = validate(self.answers(fields={"fields": [field("TITLE")]}))
         self.assertEqual((result["valid"], result["message"]), (True, "Workspace 'Items' is valid."))
         self.assertEqual([f["id"] for f in result["fields"]], ["TITLE"])
+
+    def _items(self, *ids):
+        answers = self.answers(fields={"fields": [field(i) for i in ids]},
+                               granted=permissions("view_items", "add_items", "edit_items", "view_bom", "add_to_bom", "edit_bom"))
+        return WorkspaceService(Client(answers)).validate(KINDS_BY_ID["items"], "242")
+
+    def test_an_items_workspace_without_the_lineage_and_asset_fields_is_not_valid(self):
+        result = self._items("TITLE", ITEM_LINEAGE_FIELD)
+        self.assertFalse(result["valid"])
+        self.assertIn("missing fields: " + ITEM_ASSET_FIELD, result["message"])
+        self.assertNotIn(ITEM_LINEAGE_FIELD, result["message"])
+        self.assertEqual(result["missing_fields"], [ITEM_ASSET_FIELD])   # the page names them in a dialog
+
+    def test_an_items_workspace_with_neither_field_names_both_in_the_order_of_its_schema(self):
+        self.assertEqual(self._items("TITLE")["missing_fields"], [ITEM_LINEAGE_FIELD, ITEM_ASSET_FIELD])
+
+    def test_an_items_workspace_with_both_fields_is_valid(self):
+        self.assertTrue(self._items("TITLE", ITEM_LINEAGE_FIELD, ITEM_ASSET_FIELD)["valid"])
+
+    def test_an_items_workspace_whose_fields_cannot_be_read_is_not_valid_and_names_no_field_as_missing(self):
+        answers = self.answers(granted=permissions("view_items", "add_items", "edit_items", "view_bom", "add_to_bom", "edit_bom"))
+        answers[self.BASE + "/fields"] = FmApiError("down", 503)
+        result = WorkspaceService(Client(answers)).validate(KINDS_BY_ID["items"], "242")
+        self.assertFalse(result["valid"])
+        self.assertIn("Could not load the workspace's fields", result["message"])
+        self.assertEqual(result["missing_fields"], [])   # what could not be read is not said to be missing
+
+    def test_a_workspace_of_a_kind_with_no_schema_is_not_checked_for_fields(self):
+        result = validate(self.answers(fields={"fields": [field("TITLE")]}))
+        self.assertTrue(result["valid"])
+        self.assertNotIn("missing_fields", result)
 
     def test_each_field_says_which_section_of_the_form_holds_it(self):
         answers = self.answers(fields={"fields": [field("TITLE"), field("WEIGHT"), field("LOOSE")]})

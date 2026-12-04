@@ -517,6 +517,51 @@
     }
     setValid(card, result.valid, result.message);
     if (result.unauthorized) { refusedSeen = true; offerRefused(); }
+    const lacking = (result.missing_fields || []).length > 0;
+    if (result.valid && restoring[result.kind]) setEnabled(card, true);
+    if (!lacking) delete restoring[result.kind];   // kept while a field is still missing, for the Try again that finds it
+    if (lacking) offerSetup(card, result.kind, result.missing_fields);
+  }
+
+  const restoring = {};   // kindId -> true when the feature was switched off for a missing field and is to go back on once the workspace is right
+
+  /** Switch a card's feature on or off as the add-in's own doing. The panel is greyed out or not as a person's click does it, but the workspace is not
+   *  checked again: a person's switch-on checks it, and here it has just been checked (or is known to lack fields). */
+  function setEnabled(card, on) {
+    card.querySelector('.ws-enabled').checked = on;
+    card.querySelector('.pf-rest').disabled = !on;
+  }
+
+  /** A workspace just chosen lacks fields the add-in needs: switch the feature off and say which, with a way to try again or to drop the choice. */
+  function offerSetup(card, kindId, missing) {
+    if (card.querySelector('.ws-enabled').checked) restoring[kindId] = true;
+    setEnabled(card, false);
+    keepOff(kindId, false);
+    ns.setupError.show(missing, function () { validateKind(card, kindId); }, {
+      words: { title: t('settings.setup_title'), intro: t('settings.setup_intro'), next: t('settings.setup_off') },
+      onCancel: function () { clearChoice(card, kindId); },
+    });
+  }
+
+  /** Save the switch-off on this computer at once (and, with ``clear``, the dropped workspace), so the commands that need the workspace are off
+   *  without a Save. Only that is saved: not what else is typed in the form. */
+  function keepOff(kindId, clear) {
+    ns.bridge.send('switch_off_workspace', { hub_id: ns.settings.hubId(), kind: kindId, clear: clear });
+  }
+
+  function onKeptOff(r) {
+    const problems = r.ok ? (r.result.problems || []) : [{ message: r.error }];
+    if (problems.length) ns.progress.fail(t('settings.setup_save_failed'), problems.map(function (p) { return p.message; }).join(' '));
+  }
+
+  /** Drop the chosen workspace, and what was said about it. */
+  function clearChoice(card, kindId) {
+    delete restoring[kindId];
+    delete validated[kindId];
+    stopBusy(card, kindId);
+    card.querySelector('.ws-id').parentNode.setPicked([]);
+    setValid(card, false, '');
+    keepOff(kindId, true);
   }
 
   let refusedSeen = false;   // Fusion Manage refused a workspace, and the user has not been told what an administrator does about it
@@ -762,7 +807,10 @@
     // Every section sits in `rest`, which is greyed out and disabled while the feature is off.
     const rest = el('fieldset', 'pf-rest');
     rest.disabled = !on;
-    enabled.querySelector('.ws-enabled').addEventListener('change', function (e) { rest.disabled = !e.target.checked; });
+    enabled.querySelector('.ws-enabled').addEventListener('change', function (e) {
+      rest.disabled = !e.target.checked;
+      if (e.target.checked) validateKind(panel, kind.id);   // switching on checks the workspace again, so what it lacks is told now
+    });
     panel.appendChild(rest);
     rest.appendChild(buildIdSection(kind, config));
     appendKindSections(rest, kind, config);
@@ -831,6 +879,7 @@
       const tab = document.querySelector('.tab[data-tab="' + name + '"]');
       if (tab) tab.addEventListener('click', autoValidate);
     });
+    ns.bridge.on('switch_off_workspace', onKeptOff);
     ns.bridge.on('validate_workspace', onValidated);
     ns.bridge.on('validate_workspace_status', onValidated);
     ns.bridge.on('list_workspaces', onWorkspaces);

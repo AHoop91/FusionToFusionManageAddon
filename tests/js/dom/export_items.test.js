@@ -16,7 +16,7 @@ function setup() {
   const ns = w.MfgUi;
   run(w, '../shared/js/dom.js');
   ns.i18n = englishI18n();
-  ['../shared/js/choice-table.js', '../export/js/export-items.js'].forEach((src) => run(w, src));
+  ['../shared/js/choice-table.js', '../shared/js/setup-error.js', '../export/js/export-items.js'].forEach((src) => run(w, src));
   const changes = [];
   ns.exportItems.init({ changed: () => changes.push(ns.exportItems.selected()) });
   return { w, ns, changes, box: w.document.getElementById('export-items') };
@@ -65,6 +65,20 @@ test('no items and a failed listing each give their words, and pick nothing', ()
   assert.strictEqual(s.ns.exportItems.state(), 'failed');
   assert.strictEqual(s.ns.exportItems.note(), 'The design has no record.');
   assert.strictEqual(s.ns.exportItems.selected(), '');
+});
+
+test('a listing that failed because the Items workspace lost a field says so, without the mark, and any other failure does not', () => {
+  const s = setup();
+  s.ns.exportItems.show({ target: 'PN-1', items: [], error: 'Fusion Manage search failed: [missing-fields:COMPONENT_ASSET_URN] The Items workspace no longer has the field(s) COMPONENT_ASSET_URN.' });
+  assert.strictEqual(s.ns.exportItems.state(), 'failed');
+  assert.strictEqual(s.ns.exportItems.lost(), 'Fusion Manage search failed: The Items workspace no longer has the field(s) COMPONENT_ASSET_URN.');
+  assert.strictEqual(s.ns.exportItems.note(), s.ns.exportItems.lost(), 'the words in place of the item are the same, with no mark');
+  s.ns.exportItems.show({ target: 'PN-1', items: [], error: 'The design has no record.' });
+  assert.strictEqual(s.ns.exportItems.lost(), '');
+  s.ns.exportItems.show({ target: 'PN-1', items: ITEMS });
+  assert.strictEqual(s.ns.exportItems.lost(), '');
+  s.ns.exportItems.show(null);
+  assert.strictEqual(s.ns.exportItems.lost(), '');
 });
 
 test('the page of the component record comes with the answer, and is empty while it is awaited or when there is none', () => {

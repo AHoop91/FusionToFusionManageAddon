@@ -21,12 +21,31 @@ class HelpUrlTests(unittest.TestCase):
             self.assertEqual(help_actions.help_url("pt-br"), help_actions.DOCS_URL + "pt-BR/")
             self.assertEqual(help_actions.help_url("ja"), help_actions.DOCS_URL)
 
+    def test_a_page_is_opened_in_the_language_in_use(self):
+        page = "configuration/#find-the-items-of-a-design"
+        self.assertEqual(help_actions.help_url("de", page), help_actions.DOCS_URL + page)
+        with mock.patch.object(help_actions, "DOCS_LANGUAGES", frozenset({"de"})):
+            self.assertEqual(help_actions.help_url("de", page), help_actions.DOCS_URL + "de/" + page)
+
+    def test_only_a_page_of_the_site_is_asked_for(self):
+        for page in ("https://example.com/", "//example.com/", "../x", "/configuration/", "a b", "x?y=1", "configuration/#"):
+            with self.assertRaises(ValueError, msg=page):
+                help_actions.help_url("", page)
+
     def test_the_action_opens_the_link_in_the_browser(self):
         opened = []
         bridge = MessageBridge()
         help_actions.register_help_actions(bridge, lambda url: opened.append(url) or True)
         self.assertTrue(bridge.dispatch("open_help", "{}")["ok"])
         self.assertEqual(opened, [help_actions.DOCS_URL])
+
+    def test_the_action_opens_the_page_it_is_asked_for_and_refuses_an_address(self):
+        opened = []
+        bridge = MessageBridge()
+        help_actions.register_help_actions(bridge, lambda url: opened.append(url) or True)
+        self.assertTrue(bridge.dispatch("open_help", '{"page": "configuration/#find-the-items-of-a-design"}')["ok"])
+        self.assertFalse(bridge.dispatch("open_help", '{"page": "https://example.com/"}')["ok"])
+        self.assertEqual(opened, [help_actions.DOCS_URL + "configuration/#find-the-items-of-a-design"])
 
 
 if __name__ == "__main__":

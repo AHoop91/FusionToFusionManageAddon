@@ -7,7 +7,7 @@ from ...config.export_models import ExportSettings
 from ...core.i18n import t
 from ...config.models import ConnectionSettings
 from ...config.problems import problem_payload
-from ...config.workspace_models import WorkspaceSettings, catalog
+from ...config.workspace_models import KINDS_BY_ID, WorkspaceSettings, catalog
 from ..message_bridge import MessageBridge
 
 
@@ -75,7 +75,30 @@ def save_settings(config: ConfigService, payload: Dict[str, Any], is_member: Cal
     return settings_payload(config)
 
 
+def switch_off_workspace(config: ConfigService, payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Switch the workspace of kind ``payload["kind"]`` off in the saved settings, and with ``payload["clear"]`` forget its workspace too. The page asks
+    when it finds the workspace lacks what the add-in needs, so the commands that depend on it are off without waiting for a Save. Nothing else is
+    saved: what is typed in the other forms, and not saved, is not.
+
+    Answers ``{"saved": True}``, or ``{"problems": ...}`` when the settings already saved are not valid (nothing is saved then). Raises ``ValueError``
+    for a request that is not about the active hub or names no kind of workspace."""
+    if str(payload.get("hub_id") or "") != config.hub_id:
+        raise ValueError(hub_changed())
+    kind_id = str(payload.get("kind") or "")
+    if kind_id not in KINDS_BY_ID:
+        raise ValueError(t("app.unknown_workspace_type"))
+    current = config.config
+    workspaces = WorkspaceSettings.from_dict(current.workspaces.to_dict())   # a copy: the settings in use are replaced whole, not edited in place
+    chosen = workspaces.get(kind_id)
+    chosen.enabled = False
+    if payload.get("clear") is True:
+        chosen.workspace_id = ""
+    problems = config.update(current.local, workspaces)
+    return {"problems": problem_payload(problems)} if problems else {"saved": True}
+
+
 def register_settings_actions(bridge: MessageBridge, config: ConfigService, is_member: Callable[[], bool] = lambda: False) -> None:
-    """Register ``get_settings`` and ``save_settings``. ``is_member``: see ``save_settings``."""
+    """Register ``get_settings``, ``save_settings`` and ``switch_off_workspace``. ``is_member``: see ``save_settings``."""
     bridge.register("get_settings", lambda _payload: settings_payload(config))
     bridge.register("save_settings", lambda payload: save_settings(config, payload, is_member))
+    bridge.register("switch_off_workspace", lambda payload: switch_off_workspace(config, payload))
