@@ -14,7 +14,7 @@ Engineers keep working in Fusion. Manufacturing, purchasing and quality teams wo
 - **Choose which design properties fill which Fusion Manage fields** ([Configuration](../configuration/index.md)).
 - **Create and update items** from a design, matched by item number ([Publishing](../publishing/index.md)).
 - **Compare and synchronise the BOM** between the design and Fusion Manage ([Bill of Materials](../publishing/index.md#bill-of-materials)).
-- **Attach a STEP file or drawing PDF** to an item, only when you choose to ([STEP File](../publishing/index.md#step-file), [Drawing Representation](../publishing/index.md#drawing-representation)).
+- **Attach a STEP file or drawing PDF** to an item, only when you choose to ([STEP File](../export/index.md#step-file), [Drawing Representation](../export/index.md#drawing-representation)).
 - **Review an item inside Fusion**: fields, files, BOM, where-used and workflows ([Item Panel](../item-panel/index.md)).
 - **Follow your publishes** and retry a failed one ([Job Queue](../job-queue/index.md)).
 

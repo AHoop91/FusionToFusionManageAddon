@@ -119,8 +119,9 @@ This is the step that crosses from engineering to manufacturing.
 
 1. Open the released design.
 2. Right-click the top-level component and choose **Publish Fusion Manage Item**.
-3. Check the BOM. Anything marked **New** or **Update** will change in Fusion Manage.
-4. Click **Publish**, and follow it in the **Job Queue**.
+3. Choose the Bill of Materials to work on, or create a new one.
+4. Build the **Fusion Manage** BOM: drag lines across from **Fusion Component**, or use **Quick Add** to copy them all. Anything marked **New** or **Update** in the Details Panel will change in Fusion Manage.
+5. Click **Publish**, and follow it in the **Job Queue**.
 
 | Sent to the item | Not sent |
 |---|---|
@@ -142,10 +143,10 @@ The published item is the starting point. Manufacturing now adds what it needs t
 
 | Task | How |
 |---|---|
-| Extend the BOM with items that are not in the design | Use **Add Existing Items**, then publish again ([Bill of Materials](../publishing/index.md#add-existing-items)). |
-| Keep or remove lines that only Fusion Manage has | Review the **Fusion Manage Only** lines. They are kept unless you remove them. |
-| Attach a STEP file | Select the component and choose **Export STEP File** ([STEP File](../publishing/index.md#step-file)). |
-| Attach a drawing PDF | Open the drawing and choose **Export PDF** ([Drawing Representation](../publishing/index.md#drawing-representation)). |
+| Extend the BOM with items that are not in the design | Use **Add Existing Part**, or drag lines in, then publish again ([Add Existing Part](../publishing/index.md#add-existing-part)). |
+| Keep or remove lines that only Fusion Manage has | Lines that only Fusion Manage has are kept unless you choose **Remove** on them ([Line actions](../publishing/index.md#line-actions)). |
+| Attach a STEP file | Select the component and choose **Export STEP File** ([STEP File](../export/index.md#step-file)). |
+| Attach a drawing PDF | Open the drawing and choose **Export PDF** ([Drawing Representation](../export/index.md#drawing-representation)). |
 | Add information that engineering does not supply | Edit it in Fusion Manage. |
 
 !!! important "Files are never added automatically"

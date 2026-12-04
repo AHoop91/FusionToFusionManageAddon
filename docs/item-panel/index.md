@@ -20,7 +20,7 @@ The **Item Panel** shows an item's Fusion Manage record inside Fusion, next to t
 - With nothing selected, the panel shows the item of the open design (or, in a drawing, of the design the drawing shows).
 - The panel opens at once and shows its loading animation while the item is found. If the item cannot be found (the design is not saved, say), the reason is shown in the panel. Pictures in the item's fields appear as grey placeholders and fill in after the rest of the item is drawn.
 
-The add-in finds the component you selected by its part number in the open design, finds that component's record in the Components workspace through the Manufacturing Data Model, and looks the item up in the Items workspace by the **lineage ID** and **asset ID** of that record, as [Publish](../publishing/index.md) finds the manufacturing items of a design. This needs the `COMPONENT_LINEAGE_URN` and `COMPONENT_ASSET_URN` fields in the Items workspace (see [Multi-manufacturing bill of materials](../configuration/index.md#multi-manufacturing-bill-of-materials)); without them the panel says the search failed. The panel is drawn by the add-in from the item's own sections and fields, so it needs no separate web sign-in.
+The add-in finds the component you selected by its part number in the open design, finds that component's record in the Components workspace through the Manufacturing Data Model, and looks the item up in the Items workspace by the **lineage ID** and **asset ID** of that record, as [Publish](../publishing/index.md) finds the manufacturing items of a design. This needs the `COMPONENT_LINEAGE_URN` and `COMPONENT_ASSET_URN` fields in the Items workspace (see [Lineage and asset ID fields](../configuration/index.md#find-the-items-of-a-design)); without them the panel marks the missing fields, links to the setup guide and offers **Try again**. The panel is drawn by the add-in from the item's own sections and fields, so it needs no separate web sign-in.
 
 **The panel follows your selection.** While it is open, selecting another component shows that component's item.
 
@@ -65,7 +65,7 @@ The numbers in the screenshot match the table. Controls without a number appear 
 | 2 | **Open in browser** | Opens the item in Fusion Manage in your web browser. |
 | | **Choose another item** | Shown only when several items are made from the component. Lists them again so you can pick a different one. |
 | 3 | **Refresh** | Reads the item again from Fusion Manage. |
-| 4 | **Actions** (⋯) | Uploads the technical representation: **Export STEP File** in a design, or the drawing PDF in a drawing. See [STEP File](../publishing/index.md#step-file) and [Drawing Representation](../publishing/index.md#drawing-representation). In a design the menu also has **Republish**, which opens the Publish panel. |
+| 4 | **Actions** (⋯) | Uploads the technical representation: **Export STEP File** in a design, or the drawing PDF in a drawing. See [STEP File](../export/index.md#step-file) and [Drawing Representation](../export/index.md#drawing-representation). In a design the menu also has **Republish**, which opens the Publish panel. |
 
 ## Required permission
 
@@ -92,7 +92,7 @@ The item's sections and fields as label and value, and matrices as grids. Sectio
 
 ![The Files tab: the Export STEP File button above a table of the attached files with their type icons, titles, versions, types, sizes and last-updated times, including a DWG, a DXF, a PDF and a STEP file](../images/tab-files.png){ width="700" }
 
-The files attached to the item, with a type icon, sortable by any column. This is where you check that a [STEP file](../publishing/index.md#step-file) or [drawing PDF](../publishing/index.md#drawing-representation) arrived. Empty state: *No files attached*.
+The files attached to the item, with a type icon, sortable by any column. This is where you check that a [STEP file](../export/index.md#step-file) or [drawing PDF](../export/index.md#drawing-representation) arrived. Empty state: *No files attached*.
 
 A bar over the table, on the right as in the Bill of Materials, has a button for each file the open document can be exported as and attached to the item: **Export STEP File** in a design, **Export PDF**, **Export DWG** and **Export DXF** in a drawing, each with its file-type icon. They do the same as the entries of the Actions menu, including the progress dialog, and are greyed while an upload is under way. The bar is hidden when the open document offers nothing.
 

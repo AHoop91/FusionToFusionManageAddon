@@ -50,7 +50,6 @@
     </li>
     <li><a href="#usage">Usage</a></li>
     <li><a href="#documentation">Documentation</a></li>
-    <li><a href="#roadmap">Roadmap</a></li>
     <li><a href="#license">License</a></li>
   </ol>
 </details>
@@ -146,20 +145,6 @@ _For more examples, please refer to the [Documentation](https://ahoop91.github.i
 ## Documentation
 
 Full documentation is published at **[ahoop91.github.io/FusionToFusionManageAddon](https://ahoop91.github.io/FusionToFusionManageAddon/)**.
-
-<p align="right"><a href="#readme-top">↑ Back to top</a></p>
-
-<!-- ROADMAP -->
-## Roadmap
-
-- [x] Publish items and BOMs from the Manufacturing Data Model
-- [x] STEP file and drawing representation upload
-- [x] Item Panel
-- [x] Job Queue with retry
-- [x] Configuration File in the Fusion Hub (a Hub Admin shares the setup with the hub's members)
-- [ ] Support for Fusion Manage workspaces beyond **Items**
-
-See the [open issues](https://github.com/AHoop91/FusionToFusionManageAddon/issues) for a full list of proposed features (and known issues).
 
 <p align="right"><a href="#readme-top">↑ Back to top</a></p>
 

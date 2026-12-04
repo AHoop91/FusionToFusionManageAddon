@@ -66,6 +66,7 @@ plugins:
             Configuration: 構成
             Use: 使用方法
             Publishing: 公開
+            Export: エクスポート
             Item Panel: アイテム パネル
             Job Queue: ジョブ キュー
             Additional Information: 追加情報
@@ -100,6 +101,7 @@ nav:
       - Configuration: configuration/index.md
   - Use:
       - Publishing: publishing/index.md
+      - Export: export/index.md
       - Item Panel: item-panel/index.md
       - Job Queue: job-queue/index.md
   - Additional Information:

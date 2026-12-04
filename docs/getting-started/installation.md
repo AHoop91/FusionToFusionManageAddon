@@ -79,6 +79,31 @@ Open the application under **My Applications**. Its details page shows the **Cli
 
 An application of this type has no client secret that you need. Never type one into the add-in.
 
+### 2.3 Allow the Client ID in Fusion Manage
+
+Fusion Manage only accepts sign-ins from apps it knows. A **Fusion Manage administrator** must add the Client ID to the **Allowed client IDs** list in **System Configuration**. Do this once for each Client ID, on your Fusion Manage tenant. Until it is done, Fusion Manage refuses the add-in's requests with a **401 Unauthorized** error, and the workspace lists in Preferences fail to load.
+
+1. Sign in to Fusion Manage as an administrator.
+2. Open **Admin**, then **System Configuration**, then **General Settings**.
+3. Under **Security**, find **Allowed client IDs**.
+4. Click **Add new client ID**, paste the Client ID from [step 2.2](#22-copy-the-client-id), and add a description such as *Fusion Addon*.
+5. Click **Save**.
+
+![Fusion Manage System Configuration, General Settings, with the Allowed client IDs table and the Add new client ID link](../images/fm-general-settings.png){ width="900" }
+
+| # | Part | What to do |
+|---|---|---|
+| 1 | **General Settings** | The page under **System Configuration** that holds the list |
+| 2 | **Allowed client IDs** | The Client IDs that Fusion Manage accepts. Your Client ID must be in this table |
+| 3 | **Add new client ID** | Adds a row for the Client ID and its description |
+| 4 | **Save** | Saves the list. The change does not apply until you save |
+
+!!! note
+    Your own Client ID and email address are hidden in the screenshot.
+
+!!! tip "Already shared by your organisation?"
+    If your organisation shares one application, its Client ID is probably in the list already. Look for it before adding it again. If you were given an existing Client ID in step 2, you can skip this step unless the add-in reports **Unauthorized**.
+
 ### Administrator setup
 
 ??? note "Team Administrators only: APS subscription and Developer Hub"
@@ -146,7 +171,7 @@ Open **Manage ▸ Item Management ▸ Administration ▸ Preferences**. Until a 
 
 The first screen, **Set up Fusion Manage**, asks how to start:
 
-- **New setup** shows the four steps below. Use it when nobody has set this hub up yet.
+- **New setup** shows the five steps below. Use it when nobody has set this hub up yet.
 - **Already set up** is for a hub another Hub Admin has already set up and published. Click **Find Configuration File** and choose the file ([Member Route](#members-connect-with-the-hubs-configuration-file)). You skip the steps below and the tenant step.
 
 The steps for a new setup:
@@ -162,6 +187,7 @@ The steps for a new setup:
 
 3. **Enter the Client ID.** Paste the Client ID from [step 2.2](#22-copy-the-client-id).
 4. **Sign in.** Click **Save and sign in**. The button stays disabled until a Client ID is entered. It saves the Client ID and opens the Autodesk sign-in in your browser. Approve access there and return to Fusion ([how sign-in works](#how-sign-in-works)).
+5. **Allow the app in Fusion Manage.** A Fusion Manage administrator adds the Client ID to **Allowed client IDs** in **System Configuration ▸ General Settings** ([step 2.3](#23-allow-the-client-id-in-fusion-manage)). Until then, the workspace lists fail with a 401 error.
 
 ### 3.2 Connect your tenant
 

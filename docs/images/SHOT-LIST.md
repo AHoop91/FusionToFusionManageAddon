@@ -4,13 +4,9 @@ Capture each image, save it under `docs/images/` with the file name shown, then 
 
 | Page | File name | Show |
 |---|---|---|
-| docs/publishing/index.md | bom-statuses.png | The BOM table with status chips, and the filter buttons above it. |
-| docs/publishing/index.md | bom-paired-rows.png | A New row and a Fusion Manage Only row paired, with the Keep and Remove choices. |
-| docs/publishing/index.md | add-items.png | The Add Existing Items dialog with its property filters, results and some items ticked. |
+| docs/publishing/index.md | add-items.png | The Add Existing Part dialog with its property filters, results and some items ticked. |
 | docs/publishing/index.md | step-context-menu.png | The right-click menu of a component with the STEP upload entry. |
-| docs/publishing/index.md | step-uploaded.png | The confirmation that the file was attached, or that a new version was uploaded. |
 | docs/publishing/index.md | step-progress.png | The small window with the Find item, Create STEP and Upload stages and the percentage. |
-| docs/publishing/index.md | ribbon-drawing.png | The Item panel with Open Fusion Manage Item and the drawing upload button. |
 | docs/publishing/index.md | drawing-greyed.png | The disabled button and the tooltip that says what the drawing is waiting for. |
 | docs/publishing/index.md | drawing-different-item.png | The question asking whether to upload the drawing as another item's PDF. |
 | docs/item-panel/index.md | item-panel.png | The Item Panel with the header, tabs and the Item tab's sections and fields. |

@@ -4,7 +4,7 @@ title: Publishing
 
 # Publishing
 
-**What you'll do here:** turn a released design into manufacturing items in Fusion Manage, then attach STEP files and drawings.
+**What you'll do here:** turn a released design into manufacturing items in Fusion Manage. You build the manufacturing Bill of Materials (BOM) beside the design's own BOM, publish it, then attach STEP files and drawings.
 
 Items and BOMs are sent by **Publish**. STEP files and drawing PDFs are different: they are **never sent by a publish** and are uploaded one at a time by you. See [Technical representations are manual](#technical-representations-are-manual).
 
@@ -12,9 +12,11 @@ Items and BOMs are sent by **Publish**. STEP files and drawing PDFs are differen
 
 1. Open the saved design.
 2. Right-click the top-level component and choose **Publish Fusion Manage Item**.
-3. Check the BOM and the **New** or **Update** marks in the Details Panel.
-4. Click **Publish**, and follow it in the [Job Queue](../job-queue/index.md).
-5. Optional: attach a [STEP file](#step-file) or [drawing PDF](#drawing-representation).
+3. Choose the Bill of Materials to work on, or create a new one ([Choose a Bill of Materials](#choose-a-bill-of-materials)).
+4. Build the **Fusion Manage** side. **Drag** lines across from **Fusion Component**, or use **Quick Add** to copy them all ([Drag and drop](#drag-and-drop)).
+5. Adjust quantities and positions, split lines, and open the [Details Panel](#details-panel) to check the **New** or **Update** marks.
+6. Click **Publish**, and follow it in the [Job Queue](../job-queue/index.md).
+7. Optional: attach a [STEP file](../export/index.md#step-file) or [drawing PDF](../export/index.md#drawing-representation).
 
 Review the result in the [Item Panel](../item-panel/index.md).
 
@@ -22,10 +24,13 @@ Review the result in the [Item Panel](../item-panel/index.md).
 
 | Section | Read it when |
 |---|---|
-| [Open the Publish panel](#open-the-publish-panel) and [Publish](#publish) | You are publishing for the first time. |
+| [Open the Publish panel](#open-the-publish-panel) and [Choose a Bill of Materials](#choose-a-bill-of-materials) | You are publishing for the first time. |
+| [Bill of Materials](#bill-of-materials), [Drag and drop](#drag-and-drop) and [Line actions](#line-actions) | You are building or editing the manufacturing BOM. |
+| [Create a new item](#create-a-new-item), [Quick Add](#quick-add), [Automatic Renumber](#automatic-renumber) and [Add Existing Part](#add-existing-part) | You need a line the design does not have. |
+| [Details Panel](#details-panel) | You want to see what publishing will change on an item. |
+| [Publish](#publish) | You are ready to send. |
 | [Item Creation](#item-creation) and [Item Update](#item-update) | You want to know what is created, changed or never overwritten. |
-| [Bill of Materials](#bill-of-materials) | You are comparing or editing the BOM. |
-| [STEP File](#step-file) and [Drawing Representation](#drawing-representation) | You are attaching files. |
+| [Export](../export/index.md) | You are attaching a STEP file or a drawing. |
 
 ## Before you start
 
@@ -45,9 +50,267 @@ Publishing always starts from the top of the design, so open the design first (a
 
     The Item panel closes as the Publish panel opens.
 
-The panel shows the design's thumbnail and summary, and below it the **Bill of Materials** of the design compared with Fusion Manage. The thumbnail arrives a moment after the rest, so you can start on the BOM while it loads. Click a row to open the **Details Panel** beside it, which shows the item, a status pill at its top right, and a table of its properties with the value in Fusion, the value in Fusion Manage and a status dot for each. Hover a dot to see what publishing will do for that property. A row's details are read when you open it, and the design's own row reads its properties the first time you open it.
+The panel shows the design's thumbnail and summary at the top, and below it the **Bill of Materials** editor. The thumbnail arrives a moment after the rest, so you can start working while it loads. Nothing is written to Fusion Manage until you click **Publish**, and every edit can be undone.
 
-![The Publish panel: the design's thumbnail and numbers, the Bill of Materials with its Fusion and Manage ticks and quantities, and the pills and Publish button at the bottom](../images/publish-panel.png){ width="900" height="465" }
+## Choose a Bill of Materials
+
+A design can have more than one manufacturing Bill of Materials in Fusion Manage, for example one for each region. When it does, the panel first asks which one to work on.
+
+![The Publish panel before a Bill of Materials is chosen: the design summary, the Bill of Materials picker showing None yet, and the list of three Bills of Materials to choose from](../images/publish-start.png){ width="900" }
+
+| # | Part | What it shows |
+|---|---|---|
+| 1 | Design summary | The thumbnail, item number, file name and description of the open design |
+| 2 | **Refresh** | Reads the design and Fusion Manage again |
+| 3 | **Bill of Materials** picker | The Bill of Materials being worked on. It reads **None yet** until you choose one |
+| 4 | **+** button | Creates a new Bill of Materials ([below](#create-a-new-bill-of-materials)) |
+| 5 | The list | Click a row to open that Bill of Materials. Use the search box to narrow a long list |
+| 6 | **Publish** | Stays disabled until a Bill of Materials is open |
+
+With only one Bill of Materials the panel opens it for you. For a design with none, the **Fusion Manage** side starts as a copy of the design's own structure.
+
+### Switch Bills of Materials
+
+Open the **Bill of Materials** picker at any time to switch to another one. Its last entry, **New Bill of Materials**, creates a new one.
+
+### Create a new Bill of Materials
+
+Click **+**, or choose **New Bill of Materials** in the picker.
+
+![The New Bill of Materials box with the design's item number and a hyphen typed in the number field, and the Cancel and Create buttons](../images/publish-new-bom.png){ width="450" }
+
+| # | Part | What it does |
+|---|---|---|
+| 1 | **+** button | Opens the box |
+| 2 | Number field | Starts from the design's item number and a hyphen. Finish the number, or change it to use another one |
+| 3 | Hint | Explains where the number comes from |
+| 4 | **Create** | Adds the Bill of Materials to the picker and opens it |
+| 5 | **Cancel** | Closes the box without creating anything |
+
+The add-in first checks that no item in the workspace already has the number. Nothing is made in Fusion Manage until you click **Publish**.
+
+## Bill of Materials
+
+The editor has two panes side by side.
+
+- **Fusion Component** (left) is the design's own BOM, read from Fusion. It is read only.
+- **Fusion Manage** (right) is the manufacturing BOM that this design publishes to. You edit it here.
+
+![The Bill of Materials editor with the picker open: the search box, the Fusion Component pane with its colour bar, and the Fusion Manage pane with an extra manufacturing line](../images/publish-editor.png){ width="900" }
+
+| # | Part | What it shows |
+|---|---|---|
+| 1 | **Bill of Materials** picker | Switch between the Bills of Materials of this design |
+| 2 | **New Bill of Materials** | Creates another one |
+| 3 | Search and filter | Finds lines in both panes. See [Search and filter](#search-and-filter) |
+| 4 | **Fusion Component** pane | The design's BOM. Point at a line for its actions, or drag it across |
+| 5 | **Fusion Manage** pane | The manufacturing BOM. Drop lines here and edit them |
+| 6 | Colour bar | How much of the design's BOM is in the manufacturing BOM |
+| 7 | Green tick | The whole line is already in the Fusion Manage BOM (blue when a purchased part stands for it) |
+| 8 | Quantity box | Click it to change the quantity |
+| 9 | Manufacturing line | A line of manufacturing's own, such as oil, that is not in the design. It is kept unless you remove it |
+
+A line shows its position, **item number - name** and quantity. Click the chevron to open or close an assembly. A coloured bar at the left of a line in **Fusion Manage** marks a change you have made, and the **i** icon beside the quantity says what changed, for example *New line: added to Fusion Manage when you publish* or *Quantity changed from 2 to 3*. Lines that only Fusion Manage has, such as manufacturing lines, are never deleted unless you choose **Remove** on them.
+
+### The colour bar
+
+The bar under **Fusion Component** has up to three parts, each as wide as its count:
+
+| Colour | Meaning |
+|---|---|
+| Green | Lines of the design already added to Fusion Manage |
+| Amber | Lines added with a different total quantity |
+| Red | Lines that are missing from Fusion Manage |
+
+Click a part to show only those lines, with the assemblies above them greyed. Click it again to show everything.
+
+### Search and filter
+
+Type in the search box to find item numbers and names in **both** panes. Press **Enter** to step through the matches. A small badge shows how many were found and where. Click the **funnel** to show only the matching lines: the assemblies above a match stay, greyed.
+
+### Select several lines
+
+Click a line to select it. **Ctrl**-click adds or removes a line and **Shift**-click selects a range. A line action or a drag then applies to every selected line, and the tooltip says how many (for example *Remove from the bill of materials (3 selected lines)*).
+
+## Toolbar
+
+The toolbar sits above the panes.
+
+![The toolbar above the Fusion Manage pane, with eight numbered buttons](../images/publish-toolbar.png){ width="500" }
+
+| # | Button | What it does |
+|---|---|---|
+| 1 | **Collapse All** | Closes every assembly except the top |
+| 2 | **Expand All** | Opens every assembly |
+| 3 | **Undo** | Takes back your last edit |
+| 4 | **Redo** | Brings back what you took back |
+| 5 | **Add Existing Part** | Opens the picker to add items that are already in Fusion Manage ([Add Existing Part](#add-existing-part)) |
+| 6 | **Create New Item** | Makes a new item in Fusion Manage and adds it to the BOM ([Create a new item](#create-a-new-item)) |
+| 7 | **Quick Add** | Makes the Fusion Manage BOM a copy of the design's BOM ([Quick Add](#quick-add)) |
+| 8 | **Automatic Renumber** | Numbers the lines 1, 2, 3 in the order shown ([Automatic Renumber](#automatic-renumber)) |
+
+Every move, add, remove, quantity change, split and renumber is one step you can undo and redo.
+
+## Drag and drop
+
+**Drag and drop is the quickest way to build the manufacturing BOM.** Press on a line and move the pointer. After a few pixels the line follows it. Drop it where it should go.
+
+### From Fusion Component to Fusion Manage
+
+Drag a line from the left pane into the right pane to add it to the manufacturing BOM.
+
+- **An assembly brings its lines.** Dragging an assembly adds it with everything under it. Hold **Alt** as you drop to add only that line.
+- **Several at once.** Select the lines first, then drag any of them. They all go.
+- **Quantities are kept in step.** If Fusion Manage already holds some of a line, a drop adds what is left. With 4 in the design and 1 already added, a drop adds 3 to the same line. A line with none left is refused, and a message says why.
+- **A line that cannot be published** (for example one with no item number) is refused with the reason.
+
+### Within Fusion Manage
+
+Drag a line inside the right pane to move it: to another place in the same assembly, or into another assembly. Its quantity goes with it, and the lines are renumbered when you publish.
+
+### Where a line lands
+
+A marker shows the place as you drag. It depends on where the pointer is over the line you are dropping on:
+
+| Pointer is over | The line goes |
+|---|---|
+| The **top quarter** of a line | Before that line |
+| The **bottom quarter** of a line | After that line |
+| The **middle** of a line | Inside it, as one of its lines |
+| Empty space in the pane | At the end of the BOM |
+
+Any line in **Fusion Manage** takes lines dropped on its middle, so you can build a manufacturing sub-assembly for a part the design has no lines for. A line cannot be dropped inside itself. Near the top or bottom edge of a pane, a drag scrolls it, so you can reach lines out of view.
+
+!!! tip "Prefer buttons to dragging?"
+    Every drag has a button as well. **Add to assembly** moves a line to a chosen assembly, **Set Position** puts it at a chosen number, and the **+** icon on a Fusion Component line adds it. See [Line actions](#line-actions).
+
+## Line actions
+
+Point at a line to show its actions. A grip appears at the left of them. Drag it to move the line.
+
+![A line of the Fusion Manage pane with its actions shown: the grip, show details, set position, split quantity, add to assembly and remove, beside the quantity box](../images/publish-line-actions.png){ width="900" }
+
+| # | Action | What it does |
+|---|---|---|
+| 1 | Grip | Drag to move the line |
+| 2 | **Show details** | Opens the [Details Panel](#details-panel) for the line |
+| 3 | **Set Position** | Gives the line a position number |
+| 4 | **Split Quantity** | Moves part of the quantity to another assembly. Greyed out when the quantity is 1 or less |
+| 5 | **Add to assembly** | Moves the line into an assembly you choose |
+| 6 | **Remove from the bill of materials** | Takes the line out of the Fusion Manage BOM |
+| 7 | Quantity box | Click it, type a number above 0, then press **Enter** |
+
+A line in **Fusion Component** has **Show details** and a plus icon to add it. If **Make or buy** is set up in Settings ([Make or buy](../configuration/index.md#make-or-buy)), it also has **Create Purchased Version of ...** to make a bought version of that part.
+
+### Set Position
+
+**Set Position** gives the line the position number you type. Any whole number from 1 is allowed, and the other lines keep their numbers.
+
+![The Set Position box open from the Set Position action, with the New position number field and the Set button](../images/publish-set-position.png){ width="600" }
+
+| # | Part | What it does |
+|---|---|---|
+| 1 | **Set Position** action | Opens the box for the line |
+| 2 | **New position number** | Shows the current number. Type the one you want |
+| 3 | **Set** | Applies it. The box says so if the number is not a whole number, or another line in the assembly already has it |
+
+Publishing keeps the numbers you set. A line you later move or drag loses its set number, and **Automatic Renumber** clears them all.
+
+### Split Quantity
+
+**Split Quantity** moves part of a line's quantity into another assembly. For example, a line of 2 with 1 moved leaves 1 where it was and puts 1 in the assembly you choose. If that assembly already has the same item, the quantity is added to its line.
+
+![The Split Quantity box: the quantity to move, the search box and tree of assemblies to move it to, and the Split button](../images/publish-split.png){ width="600" }
+
+| # | Part | What it does |
+|---|---|---|
+| 1 | **Split Quantity** action | Opens the box. Greyed out when the quantity is 1 or less |
+| 2 | **Quantity to move** | A number above 0 and less than the line's quantity |
+| 3 | **Move to assembly** | The tree of the Fusion Manage BOM. Choose the assembly the quantity goes to |
+| 4 | Search | Finds an assembly by item number or name |
+| 5 | **Split** | Makes the split |
+
+The line's own assembly, and any assembly inside the line, cannot be chosen.
+
+### Add to assembly
+
+**Add to assembly** moves a line, or every selected line, into an assembly you choose.
+
+![The Add to assembly picker open from the Add to assembly action, showing the Fusion Manage tree](../images/publish-add-to-assembly.png){ width="600" }
+
+| # | Part | What it does |
+|---|---|---|
+| 1 | **Add to assembly** action | Opens the picker for the line |
+| 2 | Search | Finds an assembly in a large BOM. The **X** leaves without moving |
+| 3 | The tree | Click the assembly the line goes into |
+
+## Create a new item
+
+**Create New Item** makes an item in Fusion Manage straight from the panel, for example a manufacturing assembly or a part that does not exist yet. It is added to the BOM, inside the assembly you have selected, or at the end.
+
+![The Create New Item form over the Publish panel: the Basic section, required Number and Title, Description and other fields, the Image drop zone, and the Create item and Cancel buttons](../images/publish-create-item.png){ width="900" }
+
+| # | Part | What it does |
+|---|---|---|
+| 1 | Section header | Folds and unfolds a group of fields. A section with a problem opens by itself |
+| 2 | **Number** | Required. The number must not already belong to an item |
+| 3 | **Title** | Required |
+| 4 | Other fields | The rest of the form comes from your Items workspace, so your fields may differ. Required fields are starred |
+| 5 | **Image** | Drag and drop a picture onto the zone, or choose a file. It is sent with the new item |
+| 6 | **Create item** | Creates the item in Fusion Manage and adds it to the BOM |
+
+If Fusion Manage refuses the item, the form stays open with what you typed, a banner at the top says why, and the fields to fix are marked. You need **Add Items** permission to create an item.
+
+## Quick Add
+
+**Quick Add** makes the **Fusion Manage** BOM a copy of the design's BOM, with the same item numbers and quantities. It is the fastest start for a new Bill of Materials.
+
+![The Match to Fusion Component confirmation: it replaces the lines of the Fusion Manage Bill of Materials with the Fusion Component structure, and asks Are you sure you want to override Fusion Manage](../images/publish-quick-add.png){ width="900" }
+
+| # | Part | What it does |
+|---|---|---|
+| 1 | Explanation | Replaces the lines with the design's structure. Nothing is sent until you publish, and you can undo it |
+| 2 | Question | Asked only when the Fusion Manage BOM already has lines |
+| 3 | **Match and override** | Makes the copy |
+| 4 | **Cancel** | Closes the box with no change. It is the box's default |
+
+A line that Fusion Manage already has with the same item number under the same assembly stays that line. The design supplies its order and quantity. Lines the design does not have are marked as removed, and lines Fusion Manage does not have are marked as new. If the design has no lines to match, Quick Add says so.
+
+## Automatic Renumber
+
+**Automatic Renumber** numbers the lines of every assembly 1, 2, 3 in the order shown. It asks you to confirm first. If the lines are numbered that way already, it tells you so. Nothing is sent until you publish, and you can undo it.
+
+## Add Existing Part
+
+**Add Existing Part** (button 5 on the [toolbar](#toolbar)) opens a picker that searches the Items workspace so you can add items that are not in the design.
+
+![The picker for adding existing items: the search box, the version drop-down and Search, the Filter pane with Add Row and Add Group, the results with their checkboxes, and Show only selected, Cancel, Clear and Add to BOM at the bottom](../images/add-items.png){ width="900" }
+
+- With nothing typed the picker lists every item of the workspace; **Search** applies the search box and the filters.
+- The search box matches the item descriptor. The **Filter** pane on the left narrows the results by property: choose a property and a value (a drop-down for properties with a fixed list). **Add Row** adds another property to the group and **Add Group** starts a new group. Rows of a group, and groups, are joined by **AND** or **OR**; the Items workspace is always applied on top.
+- Results load 25 at a time as you scroll. When some of them are hidden (see below), the picker reads on until it has 25 to show, or the matches run out. The count above the list is of the items it shows, so it ends as, for example, "61 of 61". Tick the items to add; selections survive searching and paging, and **Clear** unticks them all.
+- The bar under the list shows how many items are selected. **Show only selected** narrows the list to the ticked items, so you can review them before adding. **Cancel** closes the picker without adding anything.
+- Items the Bill of Materials already holds, or that you have already added in the panel, are hidden. Turn on **Show hidden items** to see them ticked, greyed out and locked.
+- Next to **Search** a version picker chooses the latest or the working version of the items. **Add to BOM** in the footer adds the ticked items; **Show only selected** is disabled until something is ticked.
+- Added items appear in the Fusion Manage BOM inside the assembly you have selected, or at the end. Take one out again with its **Remove** action before publishing.
+
+## Details Panel
+
+Click the magnifier (**Show details**) on a line in either pane to open the **Details Panel** beside the BOM. A plain click on a line only selects it. The panel closes with its **X**, with **Escape**, or when the BOM is read again or the line is removed.
+
+![The Details Panel beside the Fusion Manage pane: the Overview, Item and Files tabs, the Update pill, and the Component and Fusion Manage columns with a status dot for each property](../images/publish-details.png){ width="900" }
+
+| # | Part | What it shows |
+|---|---|---|
+| 1 | **Show details** | Opens the panel for the line |
+| 2 | Tabs | **Overview** compares the properties. **Item** shows the Fusion Manage item's own fields. **Files** lists its attachments, with a count |
+| 3 | Status pill | What publishing will do for the component. See the table below |
+| 4 | **Component** and **Fusion Manage** columns | The value in Fusion beside the value in Fusion Manage |
+| 5 | Converted value | A value converted to the units of the Fusion Manage field. Hover for the original |
+| 6 | Status dot | Green when the values match, amber when publishing will update Fusion Manage. Hover for what happens |
+| 7 | Divider | Drag it to resize the panel. Double-click to reset |
+
+A line that only Fusion Manage has, such as a manufacturing line, has no Fusion component to compare. The panel says so and shows the item.
 
 ### Status in the Details Panel
 
@@ -61,21 +324,27 @@ The pill at the top right of the Details Panel shows what publishing will do for
 | **Shared number** | Several Fusion Manage items have this number. Fix it in Fusion Manage: publishing fails until then. |
 | **Error** | Fusion Manage could not be read for this item. |
 
-Properties with no mapping are listed as not published. Mapped properties are listed first so you see what will change.
+Properties with no mapping are listed as not published. Mapped properties are listed first so you see what will change. A **New** item shows the properties that would be sent, with no Fusion Manage column.
 
-![The Details Panel beside the Bill of Materials: the Up to date pill, and each property with its value in Fusion, its value in Fusion Manage and a status dot](../images/details-panel.png){ width="900" height="466" }
+### Lines that cannot be published
+
+A line the add-in cannot publish is left out, and the panel says why. Fix it in Fusion Manage or remove the line from the structure:
+
+- **No item behind it.** A new manufacturing assembly that is not yet an item cannot be published. Create the item first ([Create a new item](#create-a-new-item)).
+- **No item number, or a shared one.** The component has no item number, or Fusion Manage holds several items with it.
+- **The same assembly in two places with different lines.** Fusion Manage keeps one BOM for an item, so make the lines the same in each place.
 
 ## Publish
 
 1. Review the BOM and details. **Refresh** reads the design and Fusion Manage again.
-2. Optionally use **Add Existing Items** to include existing Fusion Manage items in the BOM (see [Bill of Materials](#add-existing-items)).
-3. Click **Publish**. The button is enabled once the BOM has loaded. It stays disabled while a line still needs a choice (**Review**), while **Expand All** is reading the tree, and when the design's own item number is shared.
+2. Optionally use **Add Existing Part** to include existing Fusion Manage items in the BOM (see [Add Existing Part](#add-existing-part)).
+3. Click **Publish**. The button is enabled once the BOM has loaded. It stays disabled until a Bill of Materials is open, and when the design's own item number is shared.
 
 A progress dialog appears with up to three bars, one after the other, each with a percentage. **Reading** shows only when the Bill of Materials has levels that are not read yet: **Publish** reads and compares them first, counting the lines so far, and the bar turns green with the number of items found when it is done. **Validating** looks up every item number in Fusion Manage. If a number belongs to several items, or Fusion Manage cannot be searched, the run stops there and nothing is written (see [Item numbers that several items carry](#item-numbers-that-several-items-carry)). Once validation is complete and green, **Publishing** fills as the items are created or updated and then as the requests of the Bill of Materials are sent (each add, update, removal or renumber counts as one). You can close it; the run continues in the background and you can keep working in Fusion, even in another design. Closing it while **Reading** is still going drops the publish. Use **Cancel publish** to stop: items already processed are kept in the run's folder, the rest are not published.
 
 Under the bars the dialog shows the time elapsed and a tally of **Successful**, **Failed** and **Pending** items. A **Skipped** box is added when items were left out on purpose.
 
-![The progress dialog over the Publish panel: the Reading bar complete, the Validating bar at 48% and the Publishing bar at 0%, with the Cancel publish and Close buttons](../images/publish-progress.png){ width="900" height="465" }
+![The progress dialog: the Reading bar complete, the Validating bar at 48% and the Publishing bar at 0%, the time elapsed, and the Cancel publish and Close buttons](../images/publish-progress.png){ width="482" height="443" }
 
 ### What a run does
 
@@ -86,7 +355,7 @@ Under the bars the dialog shows the time elapsed and a tally of **Successful**, 
 
 When the run ends, the progress dialog turns into the result. It reads **Publish complete** when every item went through, **Completed with errors** when some failed (see the [Job Queue](../job-queue/index.md) for the reasons), **Publish cancelled** after **Cancel publish**, **Validation failed** when the item numbers could not be checked or several items carry one (Publishing shows *Not started*), or **Publish failed** when the run could not finish after validation.
 
-![The Publish complete dialog: the Reading, Validating and Publishing bars all at 100%, 42 Successful, 0 Failed and 0 Pending](../images/publish-complete.png){ width="900" height="465" }
+![The Publish complete dialog: the Reading, Validating and Publishing bars all at 100%, 42 Successful, 0 Failed and 0 Pending](../images/publish-complete.png){ width="483" height="448" }
 
 If you closed the dialog, Fusion shows a message box instead when the run completes or completes with errors (titled **Publish completed with errors**; nothing is shown for a cancelled run), with **Total Items Processed**, **Total Items Created** and **Total Items Updated**, and, for any failure, the item and the reason.
 
@@ -94,13 +363,13 @@ The run itself is shown in the [Job Queue](../job-queue/index.md), and if someth
 
 ## Technical representations are manual
 
-A publish sends item data, the BOM and the thumbnail. It does **not** attach a STEP file or a drawing PDF. Those are uploaded manually, so you decide what goes to the supply chain, for which items, and when. See [STEP File](#step-file) and [Drawing Representation](#drawing-representation).
+A publish sends item data, the BOM and the thumbnail. It does **not** attach a STEP file or a drawing PDF. Those are uploaded manually, so you decide what goes to the supply chain, for which items, and when. See [Export](../export/index.md).
 
 ## What is and is not sent
 
 - Mapped properties with no value in the Data Model are never sent. On a create the run records "No value in the Data Model, not sent" with the field names. On an update, a value Fusion Manage already holds is kept: Fusion having none never clears it. Only a real difference, such as Steel in Fusion and Plastic in Fusion Manage, is pushed.
 - Properties are only ever added or changed. The add-in does not delete items, and removes a BOM line only when you choose **Remove** on it.
-- A component whose item number is shared with another component is not published. See [Shared item numbers](#shared-item-numbers).
+- A component whose item number is shared with another component is not published. See [Item numbers that several items carry](#item-numbers-that-several-items-carry).
 
 ## Item Creation
 
@@ -141,7 +410,7 @@ Creating an item needs **Add Items** in the Items workspace.
 
 ### What does not happen
 
-Creating an item does not attach a STEP file or a drawing PDF. Those are uploaded by you afterwards, only for the items you choose. See [STEP File](#step-file) and [Drawing Representation](#drawing-representation).
+Creating an item does not attach a STEP file or a drawing PDF. Those are uploaded by you afterwards, only for the items you choose. See [STEP File](../export/index.md#step-file) and [Drawing Representation](../export/index.md#drawing-representation).
 
 ### After creation
 
@@ -190,7 +459,7 @@ An update never changes:
 
 The add-in asks Fusion Manage for items whose descriptor matches the component's item number, and uses the item when exactly one comes back. When more than one comes back it does not guess, and nothing can be published until the number belongs to one item. This happens when two items in the workspace carry the same item number. Fusion Manage does not stop that, for example when items were created by hand or imported. The fix is in Fusion Manage: renumber or remove the extra items, then refresh the panel.
 
-- **In the panel.** Open the component's details. The status is **Shared number**, and the Details Panel lists the Fusion Manage items that carry the number. A design whose own number is shared is not compared: the Bill of Materials says so, and **Publish** and **Add Existing Items** stay disabled.
+- **In the panel.** Open the component's details. The status is **Shared number**, and the Details Panel lists the Fusion Manage items that carry the number. A design whose own number is shared is not compared: the Bill of Materials says so, and **Publish** and **Add Existing Part** stay disabled.
 - **When you publish.** Before anything is written, the run looks up every item number in Fusion Manage. If any number is carried by several items, the whole run fails and nothing is published. The progress dialog shows the Validating bar failed and Publishing not started. While the numbers are looked up, each row of the Bill of Materials shows a spinner, then a green tick, or a red cross when several items carry its number. The crosses stay after the failure, and the panel does not refresh, so you can find the items to fix. The run does not appear in the Job Queue. Nothing is partly published, so after you have fixed Fusion Manage you publish again.
 - **If the look-up fails.** If Fusion Manage cannot be searched, the run fails the same way, because the numbers cannot be known to be unique.
 
@@ -206,117 +475,18 @@ Updating an item needs **Edit Items** in the Items workspace.
 
 The run reports **Total Items Updated**. Open the item in the [Item Panel](../item-panel/index.md) to check the result.
 
-## Bill of Materials
 
-The Publish panel compares the design's BOM with the BOM already in Fusion Manage, line by line, and sends only the differences. You decide how to handle anything that is in Fusion Manage but not in the design.
+## How the Bill of Materials is sent
+
+The Publish panel compares the Fusion Manage BOM you have built with the BOM already in Fusion Manage, line by line, and sends only the differences. Lines that only Fusion Manage has are never deleted automatically, because manufacturing often adds lines such as oil or panels. They go only when you choose **Remove**.
 
 ### Large designs
-
-The panel reads the BOM one level at a time, so a large assembly opens quickly. At first it shows the design and the lines directly under it. Click an assembly's chevron to read the lines under it: a spinner replaces the chevron and grey rows hold the place until they arrive. If one assembly cannot be read, its rows show **Could not read this level** with a **Retry** button, and the rest of the table stays.
-
-**Expand All** reads every level that is not read yet and opens everything; **Collapse All** closes every assembly except the design itself.
-
-**Publish covers the whole design.** If some levels are not read yet, **Publish** first reads and compares every one of them (as **Expand All** does), then goes on to validate the item numbers and publish. If that read shows lines that need a choice (**Review**), they are opened for you and the publish waits; choose, then click **Publish** again. If the read fails, nothing is published. The pills at the bottom left count what is covered:
-
-| Pill | Counts |
-|---|---|
-| **Items** | The design and every component of it: each is checked against Fusion Manage when you publish, and created or updated where it differs. |
-| **Lines Skipped** | Lines with no item number (and what is below them): nothing is published for them. |
-| **Shared Item Numbers** | Lines whose item number another component also carries (and what is below them): see [Shared item numbers](#shared-item-numbers). |
-
-A line that needs a choice (**Review**) holds **Publish** back, whether its assembly is open or closed.
 
 The whole Bill of Materials is read in one go, a page of 250 lines at a time, and the panel shows how many lines it has read so far. The add-in never shows part of a BOM as if it were all of it. If a read is bigger than the add-in can handle, the panel says so instead of showing the structure:
 
 - More than **25,000 lines** in one read.
 - Nested **50 levels deep or more**.
 - A component that contains itself.
-
-### How lines are compared
-
-For each parent assembly, the lines of the design are matched to the Fusion Manage lines under that same parent by item number. Repeated item numbers pair one to one in order. Each line gets a status:
-
-| Status | Meaning | Publishing does |
-|---|---|---|
-| **New** | The design has the line; Fusion Manage does not. | Adds the line. |
-| **Update** | Same item, different quantity. | Updates the quantity in Fusion Manage. |
-| *(no chip)* | Same item and quantity. | Nothing. |
-| **Fusion Manage Only** | Fusion Manage has a line the design does not. It has no chip of its own; use the **Fusion Manage Only** filter to find it. | **Keeps it** unless you choose **Remove**. |
-| **Review** | A **New** line and a **Fusion Manage Only** line sit under the same parent and need your choice (see [Paired rows](#paired-rows-a-replaced-item)). | Holds **Publish** back. |
-| **Keep** / **Remove** | Your choice on a Fusion Manage Only line or a pair. | Keeps the line, or deletes it. |
-| **Added** | You picked the item with [Add Existing Items](#add-existing-items). | Adds the line to the end of the Fusion Manage BOM. |
-| **Skipped** | The component has no item number, shares one with another component, or sits below such a line. | Nothing: no item is created and no BOM line is added. |
-
-If an assembly inside the design does not exist in Fusion Manage yet, every child of it is **New**. If the design itself is not in Fusion Manage, its lines show no status: the panel says publishing creates the design, and does not look up every component. When you publish, each component is searched for by item number, an item that exists is used, and one that does not is created.
-
-Fusion Manage often extends the design BOM with manufacturing lines such as oil or panels. For that reason lines found only in Fusion Manage are never deleted automatically.
-
-Each line reads **Item Number - Part Name**. A component with no item number is **Skipped**: no item can be created for it. Its quantity box is greyed out and cannot be edited, and the **i** on its chip explains why when you hover it. Everything below a skipped assembly is skipped too, because it has no item to join in the Fusion Manage BOM.
-
-![The Bill of Materials with status chips: a New line, a Review pair, and three Skipped lines under the 24mm Bearing assembly, with the 3 Lines Skipped pill at the bottom and the Filters drop-down and the collapse and expand buttons above the table](../images/bom-statuses.png){ width="900" }
-
-The numbers in the screenshot match the table.
-
-| # | Part | What it shows |
-|---|---|---|
-| 1 | **Filters** drop-down | Narrows the table to rows of one status ([Filters](#filters)) |
-| 2 | **Collapse All** and **Expand All** | Fold or unfold the whole tree ([Filters](#filters)) |
-| 3 | **New** chip | The design has the line and Fusion Manage does not; publishing adds it |
-| 4 | **Review** chip | A **New** line and a **Fusion Manage Only** line at the same position wait for your choice ([Paired rows](#paired-rows-a-replaced-item)) |
-| 5 | **Skipped** chip | The component has no item number, shares one, or sits below such a line; nothing is published for it. Hover the **i** for the reason |
-| 6 | **Lines Skipped** pill | How many lines are skipped |
-
-### Filters
-
-The **Filters** drop-down above the table (top left) narrows it to rows of one status. Tick any number at once.
-
-- **Statuses you can filter by:** **Review**, **New**, **Added**, **Update**, **Fusion Manage Only**, **Skipped** and **Duplicates**.
-- **Counts and tooltips.** Each filter shows how many lines it holds, and its tooltip explains what it shows.
-- **Show Hidden Components** is separate. It adds the components that are hidden in the Fusion component tree, marked with a crossed eye.
-- **Clear filters** unticks them all.
-- **Collapse All** and **Expand All**, next to it at the right, fold the whole tree.
-
-#### Duplicates
-
-**Duplicates** holds the lines whose item number several Fusion Manage items carry, so you can go straight to the items to fix.
-
-- **When it fills.** Only when you click **Publish**. The Validating step looks up every item number in Fusion Manage, and any number that comes back with several items is added to the filter. Opening the panel or a component's details does not fill it.
-- **What you see.** The lines appear under the filter, and the same red crosses show on their rows.
-- **How long it lasts.** Until you refresh the panel, or the next publish checks the numbers again.
-- **What to do.** Renumber or remove the extra items in Fusion Manage, then publish again.
-
-### Paired rows: a replaced item
-
-When a **New** design line and a **Fusion Manage Only** line sit under the same parent **at the same position in the BOM**, they are shown **paired**, one above the other, each carrying the other's item number. The item number differs at that position, which may mean an item was replaced, so the add-in asks you to decide rather than guessing.
-
-Lines at different positions are not paired. For example, if line 11 was removed in Fusion Manage and a line 12 (oil) was added there, the design's line 11 is simply **New** and the oil line is **Fusion Manage Only**, kept unless you choose **Remove**. Nothing needs a choice.
-
-![Paired rows: the design's New line PN-001274 - Gasket at position 11 with the Fusion Manage Only line 00000001 - Oil, also at position 11, marked Review](../images/bom-paired-rows.png){ width="900" }
-
-For a pair you can choose:
-
-- **Keep** the Fusion Manage line, which is renumbered to the end of the BOM, and add the new design line.
-- **Remove** the Fusion Manage line from Fusion Manage and add the design's line.
-
-A Fusion Manage Only line with no partner shows a single **Remove** button; click it again to go back to keeping the line. A line marked for removal is highlighted so you cannot miss it.
-
-### Editing quantities
-
-A quantity can be edited in the table. An edited cell shows a revert button that restores the original value.
-
-### Add Existing Items
-
-**Add Existing Items** (top right of the BOM) opens a picker that searches the Items workspace so you can add items that are not in the design.
-
-![The Add Existing Items picker: the search box, the version drop-down and Search, the Filter pane with Add Row and Add Group, the results with their checkboxes, and Show only selected, Cancel, Clear and Add to BOM at the bottom](../images/add-items.png){ width="900" }
-
-- With nothing typed the picker lists every item of the workspace; **Search** applies the search box and the filters.
-- The search box matches the item descriptor. The **Filter** pane on the left narrows the results by property: choose a property and a value (a drop-down for properties with a fixed list). **Add Row** adds another property to the group and **Add Group** starts a new group. Rows of a group, and groups, are joined by **AND** or **OR**; the Items workspace is always applied on top.
-- Results load 25 at a time as you scroll. When some of them are hidden (see below), the picker reads on until it has 25 to show, or the matches run out. The count above the list is of the items it shows, so it ends as, for example, "61 of 61". Tick the items to add; selections survive searching and paging, and **Clear** unticks them all.
-- The bar under the list shows how many items are selected. **Show only selected** narrows the list to the ticked items, so you can review them before adding. **Cancel** closes the picker without adding anything.
-- Items the Bill of Materials already holds, or that you have already added in the panel, are hidden. Turn on **Show hidden items** to see them ticked, greyed out and locked.
-- Next to **Search** a version picker chooses the latest or the working version of the items. **Add to BOM** in the footer adds the ticked items; **Show only selected** is disabled until something is ticked.
-- Added lines appear in the BOM as **Added** and can be taken out again with their own **Remove** button before publishing.
 
 ### What gets sent
 
@@ -332,126 +502,3 @@ Each change becomes one request against the parent item's BOM:
 They are ordered so a line is freed before another takes its number: remove, renumber, update, add.
 
 All BOM requests are sent **after** every item exists, one parent at a time. A failure stops only that parent; the others carry on. Adding a line the BOM already has is reported by Fusion Manage as a duplicate; the add-in logs it and treats it as done, so no failure is recorded. See [Request Files and Retry](../job-queue/index.md#request-files-and-retry) for sending it again.
-
-## The Export Window
-
-**Export** (in the **Export** panel of the **Manage** tab) opens one small window for every file the add-in can attach.
-
-**When several items are made from the part,** the window first shows a table of them, as the [Item Panel](../item-panel/index.md#when-several-items-are-made-from-the-component) does, found by the lineage and asset ID of the part's record in the Components workspace. Pick the item the file goes to and the options follow. **Attach to the component instead** skips the choice. With one item there is no table: it is picked for you.
-
-The options are two cards under a header that names what is exported (its thumbnail, item number and name; a grey bar stands where the item number is read). **Change item** at the top right brings the table back; it is there only when several items were found.
-
-1. **Format**, **Attach to** and **Link**, in the first card.
-    - **Format** is what the open document can be exported as: a **design** makes a **STEP** file; a **drawing** makes a **PDF**, **DWG** or **DXF**. The window names what is being exported: the selected component of a design (else the whole design), or the top of a drawing.
-    - **Attach to** is **Component** or **Item**. **Component** attaches the file to the part's record in the Components workspace: its **working version**, when the part has several revisions. **Item** attaches it to the item of the part in the Items workspace. When the window opens it checks, in Fusion Manage, that you may attach files to each workspace (**View Items**, **Add Attachments** and **Edit Attachments**; the last is for a new version of a file already there). A choice you may not use is greyed out and a note says why. If the Items workspace is not set up in Preferences, **Item** says *Item is not configured. Complete it in Preferences.* and a usable choice is made for you: the default for that format in **Preferences ▸ Export** if it can be used, otherwise the first usable one. **Component** is also greyed out when the connection is invalid or there is no Components workspace.
-    - **Link** shows the record the file goes to, the item picked or the component, and **Open in Fusion Manage** opens its page in your browser.
-2. **Attachment**, in the second card: the file name and whether the file already in Fusion Manage is **Up to date**, **Out of date** or **New file**, its version, size, when and by whom it was last changed, and what **Export** will do (a new version of the file, or the file attached for the first time).
-
-Choose **Export** and the window stays open and shows the progress: **Find item**, the file being made, and **Upload**, with a percentage where one can be measured. It then says how it went. On success it reads *Export complete* with where the file went, and **Done** closes it. On a failure it reads *Export failed* with the reason; **Try again** takes you back to the choices, and **Close** closes the window. **Cancel** closes the window before an export starts. The file is named after the item number and a file of the same name is replaced by a new version. See [STEP File](#step-file) and [Drawing Representation](#drawing-representation).
-
-The right-click entries (**Export STEP File**, **Export PDF**) open this window for the component or drawing you clicked. The **Actions** menu of the [Item Panel](../item-panel/index.md) does not: it exports in one step and always attaches to the item.
-
-## STEP File
-
-The add-in can attach a **STEP file** of a component to its Fusion Manage item, so the wider supply chain has a neutral 3D representation to work from.
-
-!!! important "Uploaded by you, never automatic"
-    Publishing an item does not attach a STEP file. STEP files are uploaded manually, one component at a time, so you stay in control of what is released, for which items, and when. If you never upload one, none is sent.
-
-The item must already exist. Publish it first ([Item Creation](#item-creation)).
-
-### Find the right-click entry
-
-**Export STEP File** is in the right-click menu of a component. It opens the [Export window](#the-export-window) for that component, so you can check the item and the file before it is attached.
-
-1. Open the saved design in the Design workspace. The entry is not offered in a drawing.
-2. Right-click the component you want, in the browser or on the canvas. Any component works, not only the top one. With nothing selected, the design's top-level component is used.
-3. Choose **Export STEP File**.
-
-The entry appears only once the add-in is set up. Choose **Export** in the window and the upload runs as described below: a STEP file of the selected component is made and attached to the item (or the component) you chose, and a file already attached with the same name becomes a new version. See [New versions, not duplicates](#new-versions-not-duplicates).
-
-You can also click **Export** in the **Export** panel of the **Manage** tab on the ribbon. This opens the [Export window](#the-export-window), where you pick the item the file goes to when several are made from the component, the file format (STEP for a design) and whether to attach to the item or the component. The upload is also in the **Actions** menu of the [Item Panel](../item-panel/index.md). The Actions menu always attaches to the item. Only the Export window lets you attach to the component record instead.
-
-### Upload a STEP file
-
-The file is named after the item number, for example `PN-1001.step`.
-
-1. In the Design workspace, select a component in the browser or canvas. With nothing selected, the open design's top-level component is used.
-2. Do one of the following:
-    - Right-click and choose **Export STEP File** (offered on any component, not only the top).
-    - Open the item in the [Item Panel](../item-panel/index.md) and choose **Actions ▸ Export STEP File**.
-3. A small **Uploading STEP File** window shows three stages: **Find item**, **Create STEP** and **Upload**, with a percentage where one can be measured.
-4. When it finishes you see a confirmation: `<name> was attached to the item in Fusion Manage.` or `A new version of <name> was uploaded to the item in Fusion Manage.` It appears as a message box, or as a toast when the Item panel is open.
-
-#### New versions, not duplicates
-
-If a file of the same name is already attached, the upload creates **a new version** of it instead of a duplicate, and the confirmation says so. You can refresh a STEP file as the design changes without cluttering the item.
-
-![The Export window after an upload: the Export complete message "A new version of PN-001276.step was uploaded to the item in Fusion Manage", with the attachment card behind it showing Up to date](../images/step-uploaded.png){ width="450" }
-
-### Which geometry is exported
-
-The STEP file contains the **selected component**, not the whole design.
-
-- If the selected component is the design's **top-level component**, the whole design is exported.
-- Otherwise the add-in finds the component in the open design by its **part number** (the one you selected is tried first) and exports just that.
-- If Fusion cannot export it directly from the open design, the add-in falls back to the component's own document.
-
-The part number only locates the component in Fusion. The item it is attached to is found by the component's **item number**, read from the Data Model. Finding a component by part number can take a while in large designs. The progress window stays responsive and you will see the percentage move.
-
-![The Uploading STEP File progress window over the Export window, with the Find item, Create STEP and Upload stages and the percentage](../images/step-progress.png){ width="450" }
-
-### Messages you may see
-
-- **Open the design to publish as a STEP file first.** No design is open.
-- **Select a component that has a part number, or open a design that has one.** The selected component has no part number.
-- **No component with part number … in the open design.** The selected component's part number is not found in the open design.
-- **… has no item number, so it has not been published to Fusion Manage.** and **The design has not been saved, so it has no item number.** The item number cannot be read.
-- **No item exists for …** No item in Fusion Manage has that item number. Publish the item first.
-- **… Fusion Manage items match … Open the item in the Item panel and choose one first.** Several items share the item number. Open the item from the Item panel, pick one from the list, and try again.
-- **Fusion could not export the STEP file.** Fusion refused the export; the message lists each method that was tried (open design, component, own document).
-
-Messages after the item search start with *Could not attach a STEP file:* or *Could not create PN.step:*.
-
-Only one upload runs at a time. Starting another reports that a file is already being uploaded.
-
-### Seeing the result
-
-The file appears on the **Files** tab of the item in the [Item Panel](../item-panel/index.md#files). If the panel is open it shows a success toast and re-reads the item, so the file count updates.
-
-## Drawing Representation
-
-The add-in can attach a **PDF of a drawing** to the Fusion Manage item of the design the drawing shows, so the supply chain has the released drawing alongside the item.
-
-!!! important "Uploaded by you, never automatic"
-    Publishing an item does not attach a drawing PDF. Drawing PDFs are uploaded manually, so you decide which drawings go to the supply chain, and when.
-
-A drawing is **not an item of its own**. Its PDF is attached to the item of the design's top-level component. That item must already exist; publish it first ([Item Creation](#item-creation)).
-
-![The Export window for an open drawing: the PDF, DWG and DXF formats, the Item and Component cards, and the attachment card for PN-000701.pdf showing Up to date](../images/ribbon-drawing.png){ width="450" }
-
-### Upload a drawing PDF
-
-1. Open the drawing. The add-in works out which item it belongs to from the design the drawing references: the part number of that design's **top-level component** is read, then its item number from the Data Model, and the item with that number is the one used.
-2. Choose **Manage ▸ Export ▸ Export** and pick PDF, or right-click the top of the drawing's component tree and choose **Export PDF**, which opens the Export window. In a drawing, the [Item Panel](../item-panel/index.md) **Actions** menu offers the same upload.
-3. A PDF of every sheet of the drawing is created, named after the item number (for example `PN-1001.pdf`), and uploaded in a window with the stages **Find item**, **Create PDF** and **Upload**.
-
-The Export window and the Item Panel's **Actions** menu can also make a **DWG** or a **DXF** of the drawing, attached the same way, as `PN-1001.dwg` or `PN-1001.dxf`. The right-click entry opens the same window. A Fusion that cannot export those formats says so.
-
-The right-click entry is meant for the top of the tree. It is not offered on an occurrence or on a component other than the design's top-level one, but it can appear for other kinds of selection.
-
-#### New versions, not duplicates
-
-If a file of the same name is already attached, the upload creates **a new version** of it instead of a duplicate.
-
-### The drawing must be loaded
-
-A drawing takes a moment to load. Until its design reference has loaded and the top-level component's part number can be read, the right-click entry is greyed out and its tooltip says what it is waiting for (*Not available:* followed by a reason such as *The drawing has no references yet.* or *The top-level component of … has no part number.*). The add-in checks again when Fusion reports a document or workspace change, or after 15 seconds without one, and gives up after 60 seconds. In the Item panel's **Actions** menu the entry is disabled with *The drawing is still loading* and updates when you open the menu or return to the window. The Export window shows *The drawing is not ready yet* and asks again every 2 seconds.
-
-### If the PDF is empty
-
-Fusion can report an export as successful straight after a drawing opens while writing nothing. The add-in detects this and asks you to wait for the drawing to finish loading and try again.
-
-### Seeing the result
-
-The PDF appears on the **Files** tab of the item in the [Item Panel](../item-panel/index.md#files). If the panel is open it shows a success toast and re-reads the item, so the file count updates.

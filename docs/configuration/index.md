@@ -4,15 +4,21 @@ title: Configuration
 
 # Configuration
 
-**What you'll do here:** set up the **Item Workspace** and **Export** tabs of Preferences: which Fusion Manage workspace the add-in writes to, which design property fills which field, and where exported files are attached. Do it once, before the first publish. The **Connection** tab is covered in [Installation and Authentication](../getting-started/installation.md#3-configure-the-connection).
+**What you'll do here:** set up the **Item Workspace** and **Export** tabs of Preferences: which Fusion Manage workspace the add-in writes to, which design property fills which field, and where exported files are attached. Do it once, before the first publish. The Items workspace in Fusion Manage also needs two derived fields, the [lineage and asset ID fields](#find-the-items-of-a-design). The **Connection** tab is covered in [Installation and Authentication](../getting-started/installation.md#3-configure-the-connection).
 
 ## Quick steps
 
 1. [Sign in](../getting-started/installation.md) and connect to your tenant.
-2. Open **Manage ▸ Item Management ▸ Administration ▸ Preferences ▸ Item Workspace**.
-3. Choose your **Items workspace** and wait for the tick.
-4. Click **Add default fields**, and check the rows that appear (up to nine, one for each field your workspace has) ([Default fields](#default-fields)).
-5. Click **Save**.
+2. In Fusion Manage (**Administration ▸ Workspace Manager**, then the Items workspace), check that these fields exist, or ask an administrator to add them. Do this first: a workspace without the two derived fields cannot be used.
+    - The **Component** picklist: [Add the Component picklist](#add-the-component-picklist-in-fusion-manage).
+    - The **Component Lineage Urn** derived field: [Add the Component Lineage Urn field](#add-the-component-lineage-urn-field).
+    - The **Component Asset Urn** derived field: [Add the Component Asset Urn field](#add-the-component-asset-urn-field).
+3. Open **Manage ▸ Item Management ▸ Administration ▸ Preferences ▸ Item Workspace**.
+4. Check that **Enabled** is on, choose your **Items workspace** and wait for the tick.
+5. Click **Add default fields**, and check the rows that appear (up to nine, one for each field your workspace has) ([Default fields](#default-fields)).
+6. Under **Component linking**, choose the **Component field**. The lineage and asset IDs take their values from this link ([Component linking](#component-linking)).
+7. Optional: set up [Make or buy](#make-or-buy) if you buy parts that you also make.
+8. Click **Save**.
 
 If a picklist field is mapped, its values must match in both systems ([Picklists](#picklists)). Unfamiliar words are in the [Glossary](../getting-started/glossary.md).
 
@@ -20,7 +26,8 @@ If a picklist field is mapped, its values must match in both systems ([Picklists
 
 | Section | Read it when |
 |---|---|
-| [Item Workspace](#item-workspace) | You are choosing the workspace, mapping fields, setting default values or linking components. |
+| [Item Workspace](#item-workspace) | You are choosing the workspace, mapping fields, setting default values, linking components or setting up purchased versions. |
+| [Lineage and asset ID fields](#find-the-items-of-a-design) | You are adding the two derived fields that Publish, the Item Panel and Export find a design's items by, or a window says they are missing. |
 | [Export destinations](#export-destinations) | You want STEP, PDF, DWG or DXF files to attach to an item or a component. |
 | [Language](#language) | You want the add-in in another language, or want to add one and share it with your hub. |
 
@@ -34,26 +41,33 @@ You normally set it up once, then share it with colleagues through the hub ([Sav
 
 ### The Items workspace
 
-The add-in currently works with one workspace kind, **Items** ("Manufacturing items created in Fusion Manage"). On the **Item Workspace** tab you will find a card for it with the parts below. The numbers in the screenshot match the table.
+The add-in works with one workspace kind, **Items** ("Manufacturing items created in Fusion Manage"). The **Item Workspace** tab holds one card for it. The card has two folding parts, **Linking and mapping** and **Additional functionality**, so you can fold away what you are not using. The numbers in the screenshot match the table.
 
 <div class="side-by-side" markdown="1">
 <div markdown="1">
 
 | # | Part | What it does |
 |---|---|---|
-| 1 | **Workspace** | A drop-down of the **Revision Controlled Workspace** type in your tenant, and no other type. Choose the one that holds your items by name ([Which workspaces are listed](#which-workspaces-are-listed)). |
-| 2 | **Validation** | Happens automatically when you pick a workspace or open the tab. It checks the workspace and loads its field list so the pickers below can show real field names. The mapping controls stay disabled until the workspace validates (a tick appears next to the workspace). |
-| 3 | **Component linking** | Optional, see [Component linking](#component-linking). |
-| 4 | **Field mapping** | Which Data Model property fills which Fusion Manage field. Each row pairs one with the other ([Field mapping](#field-mapping)). |
-| 5 | **Add default fields** | At the top right of the Field mapping section. It fills the list with the standard nine mappings instead of you adding them one at a time. It is the quickest start, and it replaces the rows already there ([Default fields](#default-fields)). |
-| 6 | **Default Fusion Manage Values** | Fields set to a fixed value on every published item ([Default Fusion Manage Values](#default-fusion-manage-values)). |
+| 1 | **Item Workspace** tab | Holds the Items card. The **Connection**, **Portfolio Management**, **Export** and **Language** tabs sit beside it. |
+| 2 | **Enabled** switch | Turns the item commands on or off. When off, they are greyed out in the ribbon, and your other settings here are kept. The information icon beside it says so. The add-in also switches it off when the workspace lacks the lineage or asset ID field ([If a field is missing when you set up](#if-a-field-is-missing-when-you-set-up)). |
+| 3 | **Workspace** | A drop-down of the **Revision Controlled Workspace** type in your tenant, and no other type. Choose the one that holds your items by name ([Which workspaces are listed](#which-workspaces-are-listed)). A green tick appears when it validates. A workspace without the [lineage and asset ID fields](#find-the-items-of-a-design) does not validate. |
+| 4 | **Linking and mapping** | The fold that holds everything down to **Default Fusion Manage Values**. Click the header to open or close it. The controls inside stay disabled until the workspace validates. |
+| 5 | **Component field** | Links each published item to its component ([Component linking](#component-linking)). The lineage and asset ID fields take their values from this link. |
+| 6 | **Add default fields** | Fills the list with the standard nine mappings instead of you adding them one at a time. It replaces the rows already there ([Default fields](#default-fields)). |
+| 7 | **Mapped fields** row | One row pairs a Fusion Manage item field (left) with the component property that fills it (right). The **×** removes the row ([Field mapping](#field-mapping)). |
+| 8 | **Add field mapping** | Adds a blank row to **Mapped fields**. |
+| 9 | **Default Fusion Manage Values** | Fields set to a fixed value on every published item ([Default Fusion Manage Values](#default-fusion-manage-values)). |
+| 10 | **Add default value** | Adds a row to **Default Fusion Manage Values**. |
+| 11 | **Additional functionality** | The fold that holds **Make or buy** ([Make or buy](#make-or-buy)). |
+| 12 | **Save** | Saves the settings on your computer. Saving is refused while the settings have problems, and the message says what to fix. |
+| 13 | **Save & Publish** | For a Hub Admin: saves, then publishes the settings to the hub so members receive them ([Save to Fusion Hub](../getting-started/installation.md#save-to-fusion-hub)). |
 
-Click **Save** when you are done. Saving is refused while the settings have problems, and the message says what to fix.
+Every label with an information icon beside it explains itself when you hover over the icon.
 
 </div>
 <div markdown="1">
 
-![Preferences, Item Workspace tab with a validated Items workspace](../images/workspaces-tab.png){ width="640" height="1060" }
+![Preferences, Item Workspace tab with Linking and mapping open and a validated Items workspace](../images/settings-items-workspace.png){ width="640" }
 
 </div>
 </div>
@@ -182,6 +196,7 @@ For how each outcome is shown and handled while publishing, see [Item Update](..
 - Every row needs both a source and a Fusion Manage field.
 - **Item Number** must be mapped to the Fusion Manage field that holds it ([The item number](#the-item-number)).
 - A source can be mapped only once, and a Fusion Manage field can be filled only once, whether by a mapping, a default value or the component-linking field.
+- The Items workspace must have the [lineage and asset ID fields](#find-the-items-of-a-design), or it does not validate.
 
 #### Data types: how a value is fitted to its field
 
@@ -306,13 +321,15 @@ A default value sets a Fusion Manage item field to the same value on every publi
 
 ### Component linking
 
-If your Items workspace has a field that links an item to a record in the Fusion Manage components picklist, choose it under **Component linking** (**Choose the linking field…**). When publishing, the add-in links each item to its component: first through the link stored in the Data Model, and if there is none, by searching the component picklist for the item number. If neither finds it, the item is still published and the step is recorded as a failed "component link" in the run's files.
+If your Items workspace has a field that links an item to a record in the Fusion Manage components picklist, choose it under **Component linking** (**Choose the linking field…**). When publishing, the add-in links each item to its component through the link stored in the Data Model. If the Data Model has no item linked to the component, the item is still published without the link, and the step is recorded as a failed "component link" in the run's files.
+
+The [lineage and asset ID fields](#find-the-items-of-a-design) take their values from this link. Choose the field before the first publish: an item published without the link has no IDs, so Publish, the Item Panel and Export cannot find it by its design.
 
 ![Component linking field](../images/component-linking.png){ width="560" height="128" }
 
-#### Add the fields in Fusion Manage
+#### Add the Component picklist in Fusion Manage
 
-To link an item back to its original component, the Items workspace needs a picklist field that points at the components workspace. A Fusion Manage administrator adds it to the workspace's fields.
+To link an item back to its original component, the Items workspace needs a picklist field that points at the components workspace. A Fusion Manage administrator adds it: choose **Administration ▸ Workspace Manager**, expand the Items workspace, choose the tab where the field should appear, for example **Item Details**, and choose **Add Field**.
 
 | Setting | Value |
 |---|---|
@@ -326,15 +343,35 @@ To link an item back to its original component, the Items workspace needs a pick
 
 Then choose this field under **Component linking** in the add-in's preferences.
 
-#### Multi-manufacturing bill of materials
+<!-- The setup window and the panels open this section by its id, which the add-in holds as a link (info.js and setup-error.js). Keep the id. -->
 
-!!! note "Only needed for more than one manufacturing bill of materials per design"
-    Skip this step if each design has a single manufacturing bill of materials (MBOM).
+### Lineage and asset ID fields { #find-the-items-of-a-design }
 
-When one design can have several MBOM items, each its own item in the Items workspace, the add-in uses the **lineage ID** of the design to find all of them. Every MBOM item made from a design carries that design's lineage ID, so searching on it returns every instance. The lineage ID stays the same across every version of a design, and it does not depend on the item number, which can differ between MBOMs (for example `{number}-{site}`). Fusion Manage can read it from the linked component, so nothing is typed in. Add a second field to the Items workspace that copies it:
+!!! important "Needed for every design, not only those with several MBOMs"
+    Publish, the Item Panel and Export find the items made from a design by its **lineage ID** and **asset ID**. They never fall back to the item number. Without the two fields below, Publish cannot read the existing Fusion Manage Bill of Materials, and the Item Panel and Export cannot find an item. Add them once, before you choose the workspace in Preferences: a workspace without them does not validate ([If a field is missing when you set up](#if-a-field-is-missing-when-you-set-up)).
+
+The add-in finds every manufacturing item (MBOM item) made from a design by the design's IDs, not by the item number, which can differ between MBOMs (for example `{number}-{site}`):
+
+- The **lineage ID** stays the same across every version of a design.
+- The **asset ID** is the second half of the search: an item must carry both IDs to be found.
+
+There is nothing to set for these two in the add-in's Preferences: their field IDs are fixed, and the add-in only checks that the fields exist. A Fusion Manage administrator adds them once to the Items workspace, as derived fields. Fusion Manage reads both from the linked component, so nothing is typed in. This is also how a design with several MBOM items shows all of them.
+
+To add them, choose **Administration ▸ Workspace Manager** in Fusion Manage, expand the Items workspace, choose the **Item Details** tab, the only tab that supports derived fields, and choose **Add Field**, once for each field below. The [Component picklist](#add-the-component-picklist-in-fusion-manage) they depend on is added in the same place.
+
+!!! important "The field IDs must be COMPONENT_LINEAGE_URN and COMPONENT_ASSET_URN"
+    The matching depends on the field IDs, not the field names. Check both IDs after saving: they cannot be changed later. If either ID is different, the add-in will not find the MBOM items. Both fields are needed: the [Item Panel](../item-panel/index.md) and [Export](../export/index.md#the-export-window) find an item by them too.
+
+The fields only have a value once the item's **Component** picklist is set. The add-in sets it for the items it publishes, through the **Component field** ([Component linking](#component-linking)). If you create an item in Fusion Manage yourself, set its **Component** picklist too.
+
+!!! info "Manufacturing bills of materials only"
+    Only the traditional MBOM is covered. Other bill of materials types are not part of this setup.
+
+#### Add the Component Lineage Urn field
 
 | Setting | Value |
 |---|---|
+| Tab | **Item Details**: Fusion Manage supports derived fields on this tab only |
 | Field name | `Component Lineage Urn` |
 | Field ID | **`COMPONENT_LINEAGE_URN`**, made by Fusion Manage from the field name. The add-in finds the MBOM items by this ID, so it must be exactly this. |
 | Data Type | Derived |
@@ -343,17 +380,119 @@ When one design can have several MBOM items, each its own item in the Items work
 
 ![The Component Lineage Urn derived field](../images/component-lineage-field.png){ width="560" }
 
-!!! important "The field ID must be COMPONENT_LINEAGE_URN"
-    The matching depends on the field ID, not the field name. Check the ID after saving: it cannot be changed later. If the ID is different, the add-in will not find the MBOM items.
+#### Add the Component Asset Urn field
 
-The field only has a value once the item's **Component** picklist is set, so link every MBOM item to its component.
+| Setting | Value |
+|---|---|
+| Tab | **Item Details**: Fusion Manage supports derived fields on this tab only |
+| Field name | `Component Asset Urn` |
+| Field ID | **`COMPONENT_ASSET_URN`**, made by Fusion Manage from the field name. The add-in finds the MBOM items by this ID, so it must be exactly this. |
+| Data Type | Derived |
+| Visibility | Never |
+| Derived Field Source | The linking picklist, **Component**, then the component field **Asset URN** |
 
-!!! info "Manufacturing bills of materials only"
-    Only the traditional MBOM is covered. Other bill of materials types are not part of this setup.
+![The Component Asset Urn derived field](../images/component-asset-field.png){ width="560" }
+
+#### If a field is missing when you set up
+
+The add-in checks for both field IDs when you choose the workspace, when you open the **Item Workspace** tab with a workspace already chosen, and when you switch **Enabled** on. It checks that the IDs exist, not how each field is set up, so compare yours with the tables above.
+
+When a field is missing, the workspace gets no green tick and a **Fusion Manage needs setting up** window opens. It marks the missing field IDs, such as `COMPONENT_ASSET_URN`. **Enabled** is switched off, and that is saved on your computer at once, so the ribbon commands are greyed out without pressing **Save**. Nothing else on the page is saved.
+
+| Button | What it does |
+|---|---|
+| **Open the setup guide** | Opens this section in your browser. The window stays open. |
+| **Try again** | Closes the window and checks the workspace again. If a field is still missing, the window opens again. |
+| **Cancel** | Clears your choice of workspace and saves that. Pressing Escape or clicking outside the window does the same. |
+
+When **Try again** finds both fields, **Enabled** goes back on in the page if it was on before the window opened. That is not saved until you press **Save**. If you come back to Preferences later, **Enabled** is already off: switch it on, then press **Save**. The window opens again each time you open the tab while a field is still missing.
+
+#### If a field goes missing later
+
+A field can be changed or removed in Fusion Manage after you set up. The add-in finds out when a search for the items of a design fails and Fusion Manage no longer lists the field in the workspace. A search that fails for another reason shows its own message. Each page says it in its own way:
+
+| Where | What you see |
+|---|---|
+| **Publish** | A **Cannot detect the lineage and asset IDs** window marks the fields that are gone, with **Open the setup guide**, **Close** and **Try again**. The panel behind it shows the short message with **Retry**. |
+| **Item Panel** | The same message in the panel, in place of the item, with **Open the setup guide** and **Try again**. |
+| **Export** | **Item** is greyed out under **Attach to**, with the reason beside it. **Component** stays available, so you can still export ([The Export Window](../export/index.md#the-export-window)). |
+
+Nothing is switched off or saved in these cases. Ask a Fusion Manage administrator to add the fields back, following [Lineage and asset ID fields](#find-the-items-of-a-design), then choose **Try again**, or open the panel or window again. Opening the **Item Workspace** tab in Preferences checks the workspace as well.
+
+### Make or buy
+
+**Make or buy** lets you create a purchased version of a part you make, from the Publish panel. The purchased version is its own item in the Items workspace. It takes a number built from the made item's number, is marked as bought, and links back to the item it is a version of. The settings sit under **Additional functionality**, below **Linking and mapping**.
+
+The feature is **off until all five settings are chosen**. Only a Hub Admin can change them. The numbers in the screenshot match the table.
+
+<div class="side-by-side" markdown="1">
+<div markdown="1">
+
+| # | Part | What it does |
+|---|---|---|
+| 1 | **Additional functionality** | Open the fold to reach the Make or buy settings. |
+| 2 | **Make or buy field** | The picklist field of the Items workspace that says whether an item is made or bought. |
+| 3 | **Make value** | The option of that field that marks an item as made. Choose the field first. |
+| 4 | **Buy value** | The option that marks an item as purchased. It must differ from the Make value. |
+| 5 | **Source link field** | The field that links a purchased item to the made item it is a version of. It must link to a single item. |
+| 6 | **Suffix** | Added to the made item's number to number its purchased version. Letters, numbers, dots, hyphens and underscores, up to 20 characters. The example under the box shows the result: with `-B`, the purchased version of `ABC123` is `ABC123-B`. |
+| 7 | **Fields to copy** | Which fields of the made item are copied to the purchased version ([Fields to copy](#fields-to-copy)). |
+| 8 | Search box | Finds a field by name. |
+| 9 | **Tick all** and **Untick all** | Ticks or unticks every field at once. |
+| 10 | **Set by the add-in** | Four fields the add-in always sets itself, so they cannot be unticked. |
+| 11 | A group | Fields grouped as in your workspace's form. The count shows how many of its fields are copied. |
+
+</div>
+<div markdown="1">
+
+![Preferences, Additional functionality open with the Make or buy settings](../images/settings-make-buy.png){ width="640" }
+
+</div>
+</div>
+
+!!! important "A field can be filled only once"
+    The Make or buy field and the source link field must not also be used as a mapped field, a default value or the component field. If a setting is missing, the Make and Buy values are equal, or a value is not an option of the field, saving is refused and the message says which one.
+
+#### What a purchased version gets
+
+When you choose **Create Purchased Version** on a line in the Publish panel ([Line actions](../publishing/index.md#line-actions)), the add-in opens the item form with the values copied from the made item:
+
+- **Number:** the made item's number plus the suffix.
+- **Make or buy:** set to the Buy value.
+- **Source link:** the made item.
+- **Component link:** left empty, because the purchased item is not the design.
+- **Every other field:** copied from the made item, unless you unticked it under **Fields to copy**. The picture is copied as it is.
+
+If a purchased version already exists, the add-in offers to use it instead of making another. A part that is itself purchased cannot have a purchased version, and the made item must already be published.
+
+#### Fields to copy
+
+Every field is copied unless you untick it. A field added to the workspace later is copied too. An unticked field starts empty on the purchased version. The numbers in the screenshot match the table.
+
+<div class="side-by-side" markdown="1">
+<div markdown="1">
+
+| # | Part | What it does |
+|---|---|---|
+| 1 | Arrow | Opens or closes the group to show its fields. |
+| 2 | Group checkbox | Ticks or unticks every field in the group. A dash means some are ticked. |
+| 3 | Group count | How many of the group's fields are copied, such as **3 of 4**. |
+| 4 | Field checkbox | A tick copies the field. |
+| 5 | Field ID | The Fusion Manage ID of the field, for when two fields have similar names. |
+| 6 | An unticked field | Not copied: it starts empty on the purchased version. |
+| 7 | Total | **40 of 47 fields copied**: how many fields in all are ticked. |
+
+</div>
+<div markdown="1">
+
+![Fields to copy with the Basic group open](../images/settings-fields-to-copy.png){ width="520" }
+
+</div>
+</div>
 
 ### When the buttons light up
 
-The ribbon and context-menu buttons, other than **Preferences** and **Export**, stay disabled until the Items workspace is usable: a workspace is chosen, and the mappings are valid. The tooltip says what is still missing. The **Export** window opens either way; it turns off only its **Item** destination, and says why.
+The ribbon and context-menu buttons, other than **Preferences** and **Export**, stay disabled until the Items workspace is usable: **Enabled** is on, a workspace is chosen, and the mappings are valid. The tooltip says what is still missing. Preferences also switches **Enabled** off, and saves that, when it finds the workspace lacks the lineage or asset ID field ([If a field is missing when you set up](#if-a-field-is-missing-when-you-set-up)). The **Export** window opens either way; it turns off only its **Item** destination, and says why.
 
 ## Export destinations
 
@@ -395,11 +534,12 @@ The **Export** window starts on the destination you set here for the format you 
 The window starts on the other destination instead when the one you set cannot be used:
 
 - **The Items workspace is not set up**, so **Item** is off. The window says so.
+- **The Items workspace has lost its lineage or asset ID field**, so **Item** is off. The window says why, and **Component** stays ([If a field goes missing later](#if-a-field-goes-missing-later)).
 - **The connection is incomplete**, so **Component** is off. The window says so, and asks you to complete it in Preferences.
 - **You may not attach files there.** Attaching needs View Items, Add Attachments and Edit Attachments in that workspace ([Permissions in Fusion Manage](../getting-started/installation.md#permissions-in-fusion-manage)).
 - **No workspace called Components is found** in Fusion Manage, so **Component** is off.
 
-The window opens either way, and turns off only the destination that cannot be used, with its reason. For how to export, see [The Export Window](../publishing/index.md#the-export-window).
+The window opens either way, and turns off only the destination that cannot be used, with its reason. For how to export, see [The Export Window](../export/index.md#the-export-window).
 
 ## Language
 

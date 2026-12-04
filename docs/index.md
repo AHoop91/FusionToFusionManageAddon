@@ -30,9 +30,10 @@ Publish your released designs from Fusion into Fusion Manage as manufacturing it
 
 -   **Publish a design**
 
-    Create and update items, synchronise the BOM, and attach STEP files and drawings.
+    Create and update items and synchronise the BOM, then attach STEP files and drawings.
 
-    [Publishing](publishing/index.md)
+    [Publishing](publishing/index.md) ·
+    [Export](export/index.md)
 
 -   **Check and track**
 
