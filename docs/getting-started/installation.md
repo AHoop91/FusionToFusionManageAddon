@@ -81,7 +81,7 @@ An application of this type has no client secret that you need. Never type one i
 
 ### 2.3 Allow the Client ID in Fusion Manage
 
-Fusion Manage only accepts sign-ins from apps it knows. A **Fusion Manage administrator** must add the Client ID to the **Allowed client IDs** list in **System Configuration**. Do this once for each Client ID, on your Fusion Manage tenant. Until it is done, Fusion Manage refuses the add-in's requests with a **401 Unauthorized** error, and the workspace lists in Preferences fail to load.
+Fusion Manage only accepts sign-ins from apps it knows. A **Fusion Manage administrator** must add the Client ID to the **Allowed client IDs** list in **System Configuration**. Do this once for each Client ID, on your Fusion Manage tenant. Until it is done, Fusion Manage refuses the add-in's requests with a **401 Unauthorized** error, and the workspace lists in Settings fail to load.
 
 1. Sign in to Fusion Manage as an administrator.
 2. Open **Admin**, then **System Configuration**, then **General Settings**.
@@ -165,7 +165,7 @@ Fusion Manage only accepts sign-ins from apps it knows. A **Fusion Manage admini
 
 *Admin Route.*
 
-Open **Manage ▸ Item Management ▸ Administration ▸ Preferences**. Until a Client ID is saved, the panel shows a setup wizard instead of the sign-in card. It walks you through the connection in two parts: the app and Client ID, then your tenant.
+Open **Manage ▸ Item Management ▸ Administration ▸ Settings**. Until a Client ID is saved, the panel shows a setup wizard instead of the sign-in card. It walks you through the connection in two parts: the app and Client ID, then your tenant.
 
 ### 3.1 Set up Fusion Manage
 
@@ -176,7 +176,7 @@ The first screen, **Set up Fusion Manage**, asks how to start:
 
 The steps for a new setup:
 
-![Preferences, Set up Fusion Manage wizard](../images/setup-wizard.png){ width="640" height="849" }
+![Settings, Set up Fusion Manage wizard](../images/setup-wizard.png){ width="640" height="849" }
 
 1. **Create an APS app.** If you have not done so, follow [stage 2](#2-get-a-client-id). The wizard lists the settings the app needs: **Desktop, Mobile, Single-Page Web App**, grant type **Authorization Code with PKCE**, and the **Manufacturing Data Model API** and **Identity API**. **Open the setup guide** opens Autodesk's guide to creating an app.
 2. **Add the callback URL.** On your app's page in the APS portal, add the callback URL the wizard shows and save the app. **Copy** puts it on your clipboard. With the default port it is:
@@ -193,7 +193,7 @@ The steps for a new setup:
 
 Once you are signed in, a Hub Admin sees **Connect your Tenant**. It is required, and the tabs stay hidden until a tenant is saved.
 
-![Preferences, Connect your Tenant](../images/tenant-step.png){ width="640" height="894" }
+![Settings, Connect your Tenant](../images/tenant-step.png){ width="640" height="894" }
 
 !!! tip "Click Find to fill in the tenant automatically"
     Open a design linked to a Fusion Manage item, then click **Find**. The add-in reads the tenant from that item's address and fills in the field, so you do not have to type it.
@@ -226,14 +226,14 @@ Anyone who is not a Hub Admin does not see this step. They are asked to find the
 
 ### 3.3 Change the connection later
 
-After setup, the same settings are on the **Connection** tab of **Preferences**.
+After setup, the same settings are on the **Connection** tab of **Settings**.
 
 !!! important "Only a Hub Admin can change them"
-    Settings belong to the Fusion hub that is active. When Preferences opens, the add-in checks your role in that hub, and checks again when you return to the panel. A **Hub Admin** can edit the Connection tab. Anyone else sees the fields greyed out, with the note "These settings come from the hub's Configuration File. Only a Hub Admin can change them." If the add-in cannot check your role, the tab is left usable, so a failed check does not lock out an admin.
+    Settings belong to the Fusion hub that is active. When Settings opens, the add-in checks your role in that hub, and checks again when you return to the panel. A **Hub Admin** can edit the Connection tab. Anyone else sees the fields greyed out, with the note "These settings come from the hub's Configuration File. Only a Hub Admin can change them." If the add-in cannot check your role, the tab is left usable, so a failed check does not lock out an admin.
 
 To change a setting, as a Hub Admin:
 
-1. Open **Preferences** and go to the **Connection** tab.
+1. Open **Settings** and go to the **Connection** tab.
 2. Edit the field. If you change the **Callback port**, the callback URL shown under it updates as you type.
 3. Click **Save** to keep the change on this computer, or **Save & Publish** to also share it with the hub, so your colleagues get the change ([how it works](#save-to-fusion-hub)). The settings are checked first, and a problem is shown instead of saving. A **Save successful** window confirms a save.
 
@@ -280,13 +280,13 @@ What to know:
 - **The upload uses your Fusion session.** It needs no extra permission, but you must be allowed to add files to the folder you pick. If not, the add-in says so.
 - **It is for the active hub.** A file saved from one hub is refused by another.
 - **Publish again after a change.** Each Save & Publish uploads the file again to the folder you choose. Choose the folder your colleagues already use, so they keep reading the same file.
-- **Members find it once.** After that, their add-in reads it again each time Preferences opens, so a change you publish reaches them without them doing anything ([what members do](#members-connect-with-the-hubs-configuration-file)).
+- **Members find it once.** After that, their add-in reads it again each time Settings opens, so a change you publish reaches them without them doing anything ([what members do](#members-connect-with-the-hubs-configuration-file)).
 
 ### Members: connect with the hub's Configuration File
 
 *Member Route.*
 
-Each Fusion hub has its own settings, so switching hubs in Fusion switches the settings too. Only a **Hub Admin** of the hub can change them. When you open **Preferences** the add-in checks your role in the active hub. If you are a member, not a Hub Admin, you do not create an APS app, copy a Client ID or enter a tenant. A Hub Admin has done that once and published the result, and you use it.
+Each Fusion hub has its own settings, so switching hubs in Fusion switches the settings too. Only a **Hub Admin** of the hub can change them. When you open **Settings** the add-in checks your role in the active hub. If you are a member, not a Hub Admin, you do not create an APS app, copy a Client ID or enter a tenant. A Hub Admin has done that once and published the result, and you use it.
 
 **Before you start:** a Hub Admin must have used **Save & Publish** ([above](#save-to-fusion-hub)) so the file is in the hub, and given you **Reader** access to the project it is in ([how](#give-your-members-access-to-the-file)). If you cannot find the file, ask a Hub Admin where it is and whether you have access.
 
@@ -294,7 +294,7 @@ Each Fusion hub has its own settings, so switching hubs in Fusion switches the s
 
 1. **Install the add-in.** Follow [stage 1](#1-install-the-add-in). It is the same for everyone.
 2. **Make the right hub active.** In Fusion, open the hub the setup was published for. A file from another hub is refused.
-3. **Open Preferences.** Choose **Manage ▸ Item Management ▸ Administration ▸ Preferences**. The panel shows **Find your Configuration File**, with the hub's name. Click **Find Configuration File**.
+3. **Open Settings.** Choose **Manage ▸ Item Management ▸ Administration ▸ Settings**. The panel shows **Find your Configuration File**, with the hub's name. Click **Find Configuration File**.
 4. **Open the folder.** The **Find the Configuration File** window lists the hub's projects. Open the project and folders the Hub Admin saved the file in. **Use this file** stays greyed out until you choose a file.
 
     ![Find the Configuration File window, showing the hub's projects](../images/member-find-file.png){ width="640" height="842" }
@@ -317,7 +317,7 @@ You are ready to use the add-in. There is nothing else to set up.
 
 - **The file is the setup.** It holds the tenant, workspaces, field mappings, exports, and the Client ID with its callback port and scopes. The add-in takes these from it, so you do not enter them. It never holds sign-in tokens, so you still sign in yourself.
 - **Your settings are read-only.** The **Connection**, **Item Workspace** and **Export** tabs show what the file defines, with fields greyed out and the note "These settings come from the hub's Configuration File. Only a Hub Admin can change them." Members do not see **Save & Publish**.
-- **It stays up to date.** The file is read again each time **Preferences** opens, so a change a Hub Admin publishes reaches you without you doing anything. The status at the top of the **Configuration** tab says where you stand:
+- **It stays up to date.** The file is read again each time **Settings** opens, so a change a Hub Admin publishes reaches you without you doing anything. The status at the top of the **Configuration** tab says where you stand:
 
     | Status | Meaning |
     |---|---|
@@ -326,7 +326,7 @@ You are ready to use the add-in. There is nothing else to set up.
     | **Updated to the latest version** | The file had changed, and you now use the new one. It names who changed it. |
     | **Could not check for updates** | The check got no answer. The add-in keeps the file you have, so try again in a moment. |
 
-- **Check for updates** asks the hub at once, without closing Preferences. **Change file** lets you pick a different file, for example if the Hub Admin moved it to another folder.
+- **Check for updates** asks the hub at once, without closing Settings. **Change file** lets you pick a different file, for example if the Hub Admin moved it to another folder.
 - **The file's details.** The card shows the file's name and project, **Last updated in the hub**, **Updated by**, its **Version** in the hub, and **Last read by you**.
 - **Your own Client ID is kept.** If you already had a Client ID, the add-in keeps it, and your sign-in, and takes only the setup from the file.
 - **Files that are refused:** one saved from another hub, one over 2.5 MB, or one that is not a Fusion Manage Item Management configuration. A file with no Client ID is also refused, so ask the Hub Admin to publish again.
@@ -335,7 +335,7 @@ You are ready to use the add-in. There is nothing else to set up.
 
 ## How sign-in works
 
-The wizard's **Save and sign in** button starts sign-in for you. Your browser opens the Autodesk sign-in page; sign in and approve access, and the browser shows **Authorization received**. Return to Fusion and the panel unlocks its tabs. Sign-in waits up to 180 seconds, and **Cancel** ends it sooner. Later, if you have signed out or your session has expired, **Sign in** on the Preferences panel does the same. To sign out, use the account menu in the panel header, which removes the stored tokens for the current Client ID.
+The wizard's **Save and sign in** button starts sign-in for you. Your browser opens the Autodesk sign-in page; sign in and approve access, and the browser shows **Authorization received**. Return to Fusion and the panel unlocks its tabs. Sign-in waits up to 180 seconds, and **Cancel** ends it sooner. Later, if you have signed out or your session has expired, **Sign in** on the Settings panel does the same. To sign out, use the account menu in the panel header, which removes the stored tokens for the current Client ID.
 
 This section explains what happens behind that. The add-in uses the OAuth 2.0 authorization-code flow with PKCE. Your password is only ever entered on the Autodesk sign-in page, never in Fusion or the add-in.
 
@@ -402,7 +402,7 @@ Signing in proves who you are. It does not give you access to anything in Fusion
 
 | Task | Permissions required in the Items workspace |
 |---|---|
-| Choose the Items workspace in Preferences | View Items, Add Items, Edit Items, View BOM, Add To BOM and Edit BOM |
+| Choose the Items workspace in Settings | View Items, Add Items, Edit Items, View BOM, Add To BOM and Edit BOM |
 | Publish a design as new and updated items, and their BOMs | The same six |
 | Open an item in the Item Panel | View Items |
 | Attach a STEP file or a drawing PDF | View Items, Add Attachments and Edit Attachments, in the workspace the file goes to (the Items workspace, or the Components workspace for a component) |
@@ -428,7 +428,7 @@ The message names what is missing, for example:
 
 > Insufficient permissions to publish to the Items workspace. Missing: Add Items, Edit BOM.
 
-In Preferences, choosing a workspace you lack permissions on says "You need these permissions on *workspace*: ...". If Fusion Manage refuses the check outright, the message says "Insufficient permissions" without a list. Either way, ask your administrator to add the permissions to your role, then try again.
+In Settings, choosing a workspace you lack permissions on says "You need these permissions on *workspace*: ...". If Fusion Manage refuses the check outright, the message says "Insufficient permissions" without a list. Either way, ask your administrator to add the permissions to your role, then try again.
 
 ### Next step
 
