@@ -200,3 +200,4 @@ Engineering can keep revising after the item is released, and the item does not 
 | Attach a drawing PDF | **Export PDF** |
 | Review an item | **Open Fusion Manage Item** |
 | Release an item | Fusion Manage, through **Open in browser** |
+| See which products a design is used in, or add it to one | **View Product Portfolio** ([Product Portfolio](../portfolio/index.md)) |

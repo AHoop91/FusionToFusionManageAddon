@@ -37,6 +37,7 @@ title: Troubleshooting and Limitations
 Hover over the button: the tooltip ends with *Not available:* and the reason.
 
 - Messages such as *The Items workspace ID is not set.* mean no Items workspace has been chosen yet, or its settings are incomplete. Choose the workspace and fix the mappings on the **Item Workspace** tab ([Item Workspace](../configuration/index.md#item-workspace)).
+- *The Portfolio Management workspace is turned off in the settings.* and *The Portfolio Management workspace ID is not set.* are for the two product portfolio buttons. Turn Portfolio Management on and choose its workspace on the **Portfolio Management** tab ([Portfolio Management](../configuration/index.md#portfolio-management)). Their other messages are in [If something goes wrong](../portfolio/index.md#if-something-goes-wrong).
 - For the drawing PDF, *The drawing has no references yet.*, *… none of the designs is loaded yet.* and *The top-level component of … has no part number.* mean the drawing is not ready. Wait for it to finish loading, or give the top-level component a part number. The add-in rechecks every couple of seconds.
 
 ## Publishing

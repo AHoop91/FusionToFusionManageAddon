@@ -37,9 +37,10 @@ Publish your released designs from Fusion into Fusion Manage as manufacturing it
 
 -   **Check and track**
 
-    Review an item inside Fusion, and follow your publishes.
+    Review an item inside Fusion, see which products a design is used in, and follow your publishes.
 
     [Item Panel](item-panel/index.md) ·
+    [Product Portfolio](portfolio/index.md) ·
     [Job Queue](job-queue/index.md)
 
 -   **Fix a problem**

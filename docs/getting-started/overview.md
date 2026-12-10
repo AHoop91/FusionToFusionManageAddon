@@ -16,6 +16,7 @@ Engineers keep working in Fusion. Manufacturing, purchasing and quality teams wo
 - **Compare and synchronise the BOM** between the design and Fusion Manage ([Bill of Materials](../publishing/index.md#bill-of-materials)).
 - **Attach a STEP file or drawing PDF** to an item, only when you choose to ([STEP File](../export/index.md#step-file), [Drawing Representation](../export/index.md#drawing-representation)).
 - **Review an item inside Fusion**: fields, files, BOM, where-used and workflows ([Item Panel](../item-panel/index.md)).
+- **See which products a design is used in**, and add it to a product as its primary component or a variant ([Product Portfolio](../portfolio/index.md)).
 - **Follow your publishes** and retry a failed one ([Job Queue](../job-queue/index.md)).
 
 ## Why it exists
@@ -102,14 +103,14 @@ The numbers in the screenshot below match the table. A button without a number i
 |---|---|---|---|
 | 1 | Export | Export | Open the Export window: export the open design or drawing and attach the file to its item or component |
 | 2 | Product Management | Open Fusion Manage Item | Show the item of the selected component, or of the open design or drawing |
-| 3 | Product Management | View Product Portfolio (Design only) | Choose the product in Portfolio Management that the design belongs to, or create a new one |
+| 3 | Product Management | View Product Portfolio (Design only) | Open a window that shows which products the design is in, and add it to a product ([Product Portfolio](../portfolio/index.md)) |
 | 4 | Product Management ▸ Administration | Job Queue | See publishes that are waiting, running and finished |
 | 5 | Product Management ▸ Administration | Settings | Sign in, set the connection and the workspace mapping |
-| | Quick access toolbar drop-down | Browse Product Portfolio | Browse the products in Portfolio Management and open their designs in Fusion |
+| | Quick access toolbar drop-down | Browse Product Portfolio | Browse the products in Portfolio Management and open their designs in Fusion ([Product Portfolio](../portfolio/index.md#two-ways-to-open-it)) |
 
 Publishing is opened from the item panel and the right-click menu, not the ribbon.
 
-Most buttons stay greyed out until the Items workspace is configured (see [Item Workspace](../configuration/index.md#item-workspace)). The tooltip of a greyed-out button says why.
+Most buttons stay greyed out until the Items workspace is configured (see [Item Workspace](../configuration/index.md#item-workspace)). The two product portfolio buttons wait for [Portfolio Management](../configuration/index.md#portfolio-management) instead. The tooltip of a greyed-out button says why.
 
 ![Manage ribbon tab in the Design workspace](../images/ribbon-design.png){ width="2242" height="238" }
 
@@ -139,7 +140,7 @@ The same actions are available from the context (right-click) menu of a componen
 
 ## Scope
 
-The add-in works with a single Fusion Manage workspace, **Items**. See [Troubleshooting and Limitations](../reference/troubleshooting.md#limitations) for what is not yet supported. Get the latest version from the [Releases page](https://github.com/AHoop91/FusionToFusionManageAddon/releases/latest).
+The add-in publishes to a single Fusion Manage workspace, **Items**. It also reads and updates the products of one more workspace that you choose, **Portfolio Management** ([Product Portfolio](../portfolio/index.md)). See [Troubleshooting and Limitations](../reference/troubleshooting.md#limitations) for what is not yet supported. Get the latest version from the [Releases page](https://github.com/AHoop91/FusionToFusionManageAddon/releases/latest).
 
 ## Next step
 

@@ -71,6 +71,7 @@ Key features:
 * Compare and synchronise the design BOM with the Fusion Manage BOM
 * Attach STEP files and drawing PDFs to items, manually and only when you choose to
 * Item Panel to browse an item's fields, files, BOM, where-used and workflows inside Fusion
+* Product Portfolio to see which products a design is used in, and add it to a product as its primary component or a variant
 * Job Queue to track publishes that are waiting, running and finished, with retry for failed jobs
 * Export and import configuration to share a setup with colleagues
 

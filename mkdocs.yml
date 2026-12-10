@@ -75,6 +75,7 @@ nav:
       - Publishing: publishing/index.md
       - Export: export/index.md
       - Item Panel: item-panel/index.md
+      - Product Portfolio: portfolio/index.md
       - Job Queue: job-queue/index.md
   - Additional Information:
       - Manufacturing Data Model: reference/manufacturing-data-model.md

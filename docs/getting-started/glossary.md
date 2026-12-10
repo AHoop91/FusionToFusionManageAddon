@@ -23,9 +23,12 @@ Plain-English meanings of the terms used in this documentation. Terms are in alp
 | **Job** | One publish. The Job Queue lists jobs that are waiting, running and finished. |
 | **Manufacturing Data Model (MDM)** | The description of your design that Fusion saves in the cloud: components, properties, BOM structure and thumbnails. The add-in reads it and never changes it. |
 | **Part number** | What Fusion calls a component. The add-in uses it only to find the component you selected in the open design, then reads that component's item number from the Manufacturing Data Model. Fusion Manage is not searched by it. |
+| **Primary component** | The design a product is mainly built from. It is held in the product's **Primary Component** field, and the add-in sets it when you set a design as the product's primary component ([Product Portfolio](../portfolio/index.md#add-the-design-to-a-product)). |
+| **Product** | An item in the **Portfolio Management** workspace of Fusion Manage. It names the designs it is built from. Not the same as an **item** in the Items workspace. |
 | **Publish** | Create or update items and BOMs in Fusion Manage from a design. Only the differences are sent. |
 | **Representation** | A file that describes an item, such as a STEP file or a drawing PDF. You upload these yourself. They are never sent by a publish. |
 | **Tenant** | Your company's Fusion Manage site. It is the part before `.autodeskplm360.net` in your Fusion Manage address. |
+| **Variant** | A further design of a product, held as a row of the product's **Grid** tab. The add-in does not create variants: it relates a design you already have to a product as one ([Product Portfolio](../portfolio/index.md#add-the-design-to-a-product)). |
 | **Where used** | The assemblies that contain a given item. |
 | **Workflow** | The approval steps an item goes through in Fusion Manage, for example to release it. |
-| **Workspace** | A section of Fusion Manage that holds one kind of record. This add-in works with the **Items** workspace. |
+| **Workspace** | A section of Fusion Manage that holds one kind of record. This add-in publishes to the **Items** workspace, and reads and updates products in the **Portfolio Management** workspace. |

@@ -4,7 +4,7 @@ title: Configuration
 
 # Configuration
 
-**What you'll do here:** set up the **Item Workspace** and **Export** tabs of Settings: which Fusion Manage workspace the add-in writes to, which design property fills which field, and where exported files are attached. Do it once, before the first publish. The Items workspace in Fusion Manage also needs two derived fields, the [lineage and asset ID fields](#find-the-items-of-a-design). The **Connection** tab is covered in [Installation and Authentication](../getting-started/installation.md#3-configure-the-connection).
+**What you'll do here:** set up the **Item Workspace** and **Export** tabs of Settings: which Fusion Manage workspace the add-in writes to, which design property fills which field, and where exported files are attached. Do it once, before the first publish. The Items workspace in Fusion Manage also needs two derived fields, the [lineage and asset ID fields](#find-the-items-of-a-design). The **Connection** tab is covered in [Installation and Authentication](../getting-started/installation.md#3-configure-the-connection). The **Portfolio Management** tab, for the [Product Portfolio](../portfolio/index.md), is covered in [Portfolio Management](#portfolio-management).
 
 ## Quick steps
 
@@ -28,6 +28,7 @@ If a picklist field is mapped, its values must match in both systems ([Picklists
 |---|---|
 | [Item Workspace](#item-workspace) | You are choosing the workspace, mapping fields, setting default values, linking components or setting up purchased versions. |
 | [Lineage and asset ID fields](#find-the-items-of-a-design) | You are adding the two derived fields that Publish, the Item Panel and Export find a design's items by, or a window says they are missing. |
+| [Portfolio Management](#portfolio-management) | You are turning on the product portfolio, or its buttons are greyed out. |
 | [Export destinations](#export-destinations) | You want STEP, PDF, DWG or DXF files to attach to an item or a component. |
 | [Language](#language) | You want the add-in in another language, or want to add one and share it with your hub. |
 
@@ -492,7 +493,35 @@ Every field is copied unless you untick it. A field added to the workspace later
 
 ### When the buttons light up
 
-The ribbon and context-menu buttons, other than **Settings** and **Export**, stay disabled until the Items workspace is usable: **Enabled** is on, a workspace is chosen, and the mappings are valid. The tooltip says what is still missing. Settings also switches **Enabled** off, and saves that, when it finds the workspace lacks the lineage or asset ID field ([If a field is missing when you set up](#if-a-field-is-missing-when-you-set-up)). The **Export** window opens either way; it turns off only its **Item** destination, and says why.
+The ribbon and context-menu buttons, other than **Settings**, **Export** and the two product portfolio buttons, stay disabled until the Items workspace is usable: **Enabled** is on, a workspace is chosen, and the mappings are valid. The tooltip says what is still missing. **View Product Portfolio** and **Browse Product Portfolio** wait for Portfolio Management instead ([Portfolio Management](#portfolio-management)). Settings also switches **Enabled** off, and saves that, when it finds the workspace lacks the lineage or asset ID field ([If a field is missing when you set up](#if-a-field-is-missing-when-you-set-up)). The **Export** window opens either way; it turns off only its **Item** destination, and says why.
+
+## Portfolio Management
+
+The **Portfolio Management** tab of **Settings** turns on the [Product Portfolio](../portfolio/index.md) and says which Fusion Manage workspace holds your products. It is laid out like the **Item Workspace** tab, but the workspace is chosen by its ID alone: there is no field mapping and no default values. The Items workspace does not need to be set up first. For the order of the steps, and what the workspace needs in Fusion Manage, see [Set up](../portfolio/index.md#set-up) in the Product Portfolio page.
+
+<!-- SHOT settings-portfolio.png: ![Settings, Portfolio Management tab: the Enabled switch, a validated Workspace, the Primary component field and the Variants linking column](../images/settings-portfolio.png){ width="640" } -->
+
+| Part | What it does |
+|---|---|
+| **Enabled** switch | Turns **View Product Portfolio** and **Browse Product Portfolio** on or off. When off, they are greyed out and your other settings here are kept. The information icon beside it says so. |
+| **Workspace** | The Fusion Manage workspace that holds your products. Unlike the Items workspace, the drop-down lists every workspace in your tenant, under the heading "Workspaces", not only revision controlled ones. A green tick appears when it validates, and *Validating workspace...* shows while it is checked. You need **View Items** in it ([Permissions in Fusion Manage](../getting-started/installation.md#permissions-in-fusion-manage)). |
+| **Primary component field** | The field of a product that holds its Primary Component. It must link to the Components workspace, so the drop-down lists only fields that do, under "Component linking fields", and says *No field links to the Components workspace* when there are none. The add-in fills this field when you set a design as the product's primary component. |
+| **Linking column**, under **Variants** | The column of the product's **Grid** tab that holds the component of each variant. The drop-down lists only grid columns that link to the Components workspace, under "Grid columns", and says *No grid column links to the Components workspace* when there are none. |
+| **Save**, **Save & Publish** | As on the Item Workspace tab. **Save & Publish** is for a Hub Admin ([Save to Fusion Hub](../getting-started/installation.md#save-to-fusion-hub)). |
+
+**Primary component field** and **Linking column** stay disabled until the workspace validates. As on the other tabs, a hub member sees the tab locked: the settings come from the hub's Configuration File, and only a Hub Admin can change them.
+
+If the drop-downs find no field or column, the workspace needs one that links to the Components workspace. A Fusion Manage administrator adds it: see [Set up the workspace in Fusion Manage](../portfolio/index.md#set-up-the-workspace-in-fusion-manage).
+
+What each setting unlocks:
+
+| Setting | Without it |
+|---|---|
+| **Enabled** and **Workspace** | Both buttons are greyed out. The tooltip says *The Portfolio Management workspace is turned off in the settings.* or *The Portfolio Management workspace ID is not set.* |
+| **Primary component field** | The buttons work, but the first screen of the **View Product Portfolio** window and **Assign Product** stop with an error that asks for it. The **Grid** tab of a product's details, in the window opened with **Browse Product Portfolio**, needs it too. |
+| **Linking column** | The first screen of the **View Product Portfolio** window has no **Variants** tab, **Add As Variant** stops with an error that asks for the column, and the rows of a product's **Grid** tab, in the window opened with **Browse Product Portfolio**, have no **Open Design** button. |
+
+The [Product Portfolio](../portfolio/index.md#set-up) page quotes the messages.
 
 ## Export destinations
 
