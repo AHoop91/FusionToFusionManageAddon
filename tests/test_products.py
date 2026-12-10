@@ -1,4 +1,4 @@
-"""The products of Portfolio Management: creating one, and the actions of the Assign Product panel."""
+"""The products of Portfolio Management: creating one, and the actions of the Product Portfolio window."""
 
 import unittest
 from pathlib import Path
@@ -113,13 +113,14 @@ class AssignTests(unittest.TestCase):
         self.client = mock.Mock()
         self.workspace = mock.Mock()
         self.workspace.return_value.fields.return_value = ([{"id": "PRIMARY", "link_lookup": "COMPONENTS"}], "")
-        self.workspace.return_value.grid_fields.return_value = ([{"id": "VARIANT", "link_lookup": "COMPONENTS"}], "")
+        self.workspace.return_value.grid_fields.return_value = ([{"id": "VARIANT", "title": "Variant", "link_lookup": "COMPONENTS", "order": 1, "shown": True}], "")
         self.components = mock.Mock()
         self.components.return_value.matching.return_value = [Candidate(self.LINK, "PN-1 - Axle", "[REV:w]")]
         self.items = mock.Mock()
         self.sections = mock.Mock()
         self.sections.return_value.field_sections.return_value = {"PRIMARY": "/api/v3/workspaces/77/sections/5"}
         self.client.send_json.return_value = SendResult(200, {}, None)
+        self.client.get_json.return_value = {"rows": []}   # a product whose Variants grid is empty
         for patcher in (mock.patch.object(products, "WorkspaceService", self.workspace), mock.patch.object(products, "ComponentService", self.components),
                         mock.patch.object(products, "ItemService", self.items), mock.patch.object(products, "SectionService", self.sections)):
             patcher.start()
@@ -172,6 +173,58 @@ class AssignTests(unittest.TestCase):
         self.assertEqual([(m, u) for m, u, _ in calls], [("POST", "/api/v3/workspaces/77/items/901/views/13/rows"), ("PATCH", "/api/v3/workspaces/77/items/901")])
         self.assertEqual(calls[0][2]["rowData"][0]["value"], {"link": old})
 
+    def row(self, number, link, title):
+        return {"__self__": f"/api/v3/workspaces/77/items/901/views/13/rows/{number}", "rowData": [
+            {"__self__": "/api/v3/workspaces/77/views/13/fields/VARIANT", "value": {"link": link, "title": title}}]}
+
+    def calls(self):
+        return [(c[0][0], c[0][1]) for c in self.client.send_json.call_args_list]
+
+    def test_a_design_that_becomes_the_primary_component_leaves_the_variants_grid(self):
+        self.held(None)
+        self.client.get_json.return_value = {"rows": [self.row(1, self.LINK, "PN-1 - Axle"), self.row(2, "/api/v3/lookups/COMPONENTS/options/8", "PN-9 - Gear")]}
+        answer = self.assign()
+        self.assertEqual((answer["status"], answer["removed"]), ("assigned", 1))
+        self.assertEqual(self.calls(), [("PATCH", "/api/v3/workspaces/77/items/901"), ("DELETE", "/api/v3/workspaces/77/items/901/views/13/rows/1")])
+
+    def test_a_row_of_another_revision_of_the_design_leaves_the_grid_too(self):
+        self.held(None)
+        self.client.get_json.return_value = {"rows": [self.row(2, self.LINK, "PN-1 - Axle")]}   # the working version; the released revision A is the one assigned
+        self.components.return_value.matching.return_value = [Candidate(self.LINK, "PN-1 - Axle", "[REV:w]"), Candidate("/api/v3/lookups/COMPONENTS/options/4", "PN-1 - Axle", "[REV:A]")]
+        self.assertEqual(self.assign()["removed"], 1)
+        self.assertEqual(self.calls(), [("PATCH", "/api/v3/workspaces/77/items/901"), ("DELETE", "/api/v3/workspaces/77/items/901/views/13/rows/2")])
+
+    def test_only_the_rows_of_the_same_item_number_are_removed(self):
+        self.held(None)
+        self.client.get_json.return_value = {"rows": [
+            self.row(1, self.LINK, "PN-1 - Axle"), self.row(2, "/api/v3/lookups/COMPONENTS/options/4", "PN-1 - Axle"),
+            self.row(3, "/api/v3/lookups/COMPONENTS/options/9", "PN-10 - Bolt"), self.row(4, "/api/v3/lookups/COMPONENTS/options/8", "PN-9 - Gear")]}
+        answer = self.assign()
+        self.assertEqual(answer["removed"], 2)
+        self.assertEqual([url.rsplit("/", 1)[1] for method, url in self.calls() if method == "DELETE"], ["1", "2"])   # PN-10 is another number
+
+    def test_a_product_with_no_variants_column_is_not_asked_for_its_grid(self):
+        self.held(None)
+        answer = ProductService(self.client).assign("77", "901", "PN-1", "PRIMARY", "", "")
+        self.assertEqual((answer["status"], answer["removed"]), ("assigned", 0))
+        self.client.get_json.assert_not_called()
+
+    def test_the_old_primary_is_not_added_as_a_variant_again_when_a_row_holds_it(self):
+        old = "/api/v3/workspaces/9/items/1"
+        self.held({"link": old, "title": "PN-0 - Old"})
+        self.client.get_json.return_value = {"rows": [self.row(1, old, "PN-0 - Old")]}
+        self.assertEqual(self.assign("replace_move")["status"], "assigned")
+        self.assertEqual([m for m, _ in self.calls()], ["PATCH"])
+
+    def test_a_refused_removal_says_the_primary_component_was_changed(self):
+        self.held(None)
+        self.client.get_json.return_value = {"rows": [self.row(1, self.LINK, "PN-1 - Axle")]}
+        self.client.send_json.side_effect = [SendResult(200, {}, None), FmApiError("403", 403, '{"message": "No permission to delete"}')]
+        with self.assertRaises(FmApiError) as caught:
+            self.assign()
+        self.assertIn("PN-1 is now the primary component", str(caught.exception))
+        self.assertIn("No permission to delete", str(caught.exception))
+
     def test_the_other_columns_of_the_row_are_sent_with_it_and_a_blank_is_not(self):
         self.held({"link": "/api/v3/workspaces/9/items/1", "title": "PN-0 - Old"})
         values = {"QTY": "3", "TYPE": "/api/v3/lookups/8/options/2", "NOTE": "", "VARIANT": "ignored"}
@@ -205,7 +258,8 @@ class AssignTests(unittest.TestCase):
         self.workspace.return_value.grid_fields.return_value = ([{"id": "VARIANT", "title": "Variant", "link_lookup": "COMPONENTS", "order": 1, "shown": True},
                                                                  {"id": "QTY", "title": "Quantity", "link_lookup": "", "order": 2, "shown": True}], "")
         info = ProductService(self.client).contents("77", "901", "PRIMARY", "VARIANT")
-        self.assertEqual((info["product"], info["primary"]), ("24-1 - Gearbox", {"link": "/api/v3/workspaces/9/items/4", "title": "PN-1 - Axle"}))
+        self.assertEqual(info["primary"], {"link": "/api/v3/workspaces/9/items/4", "title": "PN-1 - Axle"})
+        self.assertNotIn("product", info)   # the page has the product's name already
         self.assertEqual([(r["title"], r["link"]) for r in info["rows"]], [("PN-1 - Axle", "/api/v3/lookups/COMPONENTS/options/5"),
                                                                        ("PN-1 - Axle", "/api/v3/lookups/COMPONENTS/options/4"),
                                                                        ("PN-9 - Gear", "/api/v3/lookups/COMPONENTS/options/8")])
@@ -230,6 +284,24 @@ class AssignTests(unittest.TestCase):
         self.workspace.return_value.grid_fields.return_value = ([{"id": "SKU", "title": "SKU", "order": 1, "shown": True}], "")
         info = ProductService(self.client).contents("77", "901", "PRIMARY", "")
         self.assertEqual(([c["title"] for c in info["columns"]], info["rows"][0]["cells"]), (["SKU"], {"SKU": "A-1"}))
+
+    def test_a_grid_whose_layout_cannot_be_read_is_an_error_not_a_grid_with_no_titles(self):
+        self.held(None)
+        self.client.get_json.return_value = self.GRID
+        self.workspace.return_value.grid_fields.return_value = ([], "The fields could not be read.")
+        with self.assertRaises(FmApiError) as caught:
+            ProductService(self.client).contents("77", "901", "PRIMARY", "VARIANT")
+        self.assertEqual(str(caught.exception), "The fields could not be read.")
+
+    def test_a_column_the_layout_does_not_show_is_not_added_by_a_row_that_holds_a_value_in_it(self):
+        self.held(None)
+        self.client.get_json.return_value = {"rows": [{"__self__": "/api/v3/workspaces/77/items/901/views/13/rows/1", "rowData": [
+            {"__self__": "/api/v3/workspaces/77/views/13/fields/SKU", "title": "SKU", "value": "A-1"},
+            {"__self__": "/api/v3/workspaces/77/views/13/fields/HIDDEN", "title": "Hidden", "value": "x"}]}]}
+        self.workspace.return_value.grid_fields.return_value = ([{"id": "SKU", "title": "SKU", "order": 1, "shown": True},
+                                                                 {"id": "HIDDEN", "title": "Hidden", "order": 2, "shown": False}], "")
+        info = ProductService(self.client).contents("77", "901", "PRIMARY", "")
+        self.assertEqual([c["id"] for c in info["columns"]], ["SKU"])
 
     def test_the_columns_of_the_grid_are_in_the_order_fusion_manage_lays_them_out_whatever_the_rows_hold(self):
         self.held(None)
@@ -287,6 +359,18 @@ class AssignTests(unittest.TestCase):
     def test_the_working_version_is_assigned_when_there_is_no_released_revision(self):
         answer = self.assign_among([Candidate("/o/15745", "PN-1 - Axle", "[REV:w]")])
         self.assertEqual((answer["status"], answer["component"]), ("assigned", "/o/15745"))
+
+    def test_an_option_with_no_item_id_is_an_error_not_the_oldest_revision(self):
+        with self.assertRaises(FmApiError) as caught:
+            self.assign_among([Candidate("/o/15722", "PN-1 - Axle", "[REV:C]"), Candidate("/o/latest", "PN-1 - Axle", "[REV:D]")])
+        self.assertIn("/o/latest", str(caught.exception))
+        self.client.send_json.assert_not_called()
+
+    def test_an_option_whose_id_is_in_the_digits_of_another_script_is_an_error_too(self):
+        for last in ("\u00b2", "\u0663"):   # a superscript two, which ``int`` cannot read, and an Arabic-Indic three, which it can
+            with self.subTest(last=last), self.assertRaises(FmApiError):
+                self.assign_among([Candidate("/o/15722", "PN-1 - Axle", "[REV:C]"), Candidate("/o/" + last, "PN-1 - Axle", "[REV:D]")])
+            self.client.send_json.assert_not_called()
 
     def test_a_variant_takes_the_same_revision_from_the_columns_own_picklist(self):
         self.workspace.return_value.grid_fields.return_value = ([{"id": "VARIANT", "link_lookup": "OTHER"}], "")
@@ -398,12 +482,29 @@ class ActionTests(unittest.TestCase):
         self.finish()
         self.tableaus.return_value.picture.assert_called_once_with("77", "/api/v2/workspaces/77/items/9/field-values/IMAGE/image/12")
 
-    def test_an_update_needs_the_item_and_a_value(self):
-        for payload in ({"item": "", "values": {"A": "x"}}, {"item": "9", "values": {"A": "  "}}, {"item": "9"}):
+    def test_an_update_needs_the_item_and_a_value_and_says_which_is_missing(self):
+        for payload, message in (({"item": "", "values": {"A": "x"}}, "Choose a product first."), ({"item": "9", "values": {"A": "  "}}, "Fill in at least one field."),
+                                 ({"item": "9"}, "Fill in at least one field.")):
             with self.subTest(payload=payload):
                 answer = self.reads.update(dict(payload, token="t1"))
-                self.assertEqual((answer["ok"], answer["pending"]), (False, False))
+                self.assertEqual((answer["ok"], answer["pending"], answer["message"]), (False, False, message))
         self.assertEqual(self.queued, [])
+
+    def test_a_request_the_page_gets_wrong_is_refused_and_not_turned_into_an_empty_one(self):
+        for answer in (self.reads.save_filters({"token": "t1", "view": "7", "changes": "none"}), self.reads.save_filters({"token": "t2", "view": "7"}),
+                       self.reads.save_filters({"token": "t3", "view": "7", "changes": [], "columns": "all"}),
+                       self.reads.create_view({"token": "t4", "name": "Mine"}), self.reads.create_view({"token": "t5", "name": "Mine", "columns": "all"})):
+            self.assertEqual((answer["ok"], answer["pending"], answer["message"]), (False, False, "Unknown request."))
+        self.assertEqual(self.queued, [])
+        self.tableaus.return_value.save_view_filters.assert_not_called()
+        self.tableaus.return_value.create_view.assert_not_called()
+
+    def test_filters_are_saved_with_or_without_columns_to_show(self):
+        self.reads.save_filters({"token": "t1", "view": "7", "changes": [{"column": "A"}], "columns": None})
+        self.reads.save_filters({"token": "t2", "view": "7", "changes": [], "columns": ["views/1/fields/A"]})
+        self.finish()
+        self.assertEqual([c.args for c in self.tableaus.return_value.save_view_filters.call_args_list],
+                         [("77", "7", [{"column": "A"}], None), ("77", "7", [], ["views/1/fields/A"])])
 
     def test_a_form_with_nothing_filled_in_creates_nothing(self):
         for values in ({}, {"TITLE": "   "}, "not an object", None):
@@ -540,7 +641,7 @@ class ActionTests(unittest.TestCase):
     def test_the_page_listens_for_the_answer_of_every_action(self):
         """An action the page does not listen for answers into the void: its card or list waits for ever."""
         scripts = Path(product_actions.__file__).parents[1] / "web" / "products" / "js"
-        page = "".join((scripts / name).read_text(encoding="utf-8") for name in ("products-page.js", "usage.js"))   # the scripts that listen (browse.js only asks)
+        page = "".join((scripts / name).read_text(encoding="utf-8") for name in ("products-page.js", "browse.js"))   # the scripts that listen (usage.js only asks)
         bridge = MessageBridge()
         with mock.patch.object(product_actions, "FmClient"):
             product_actions.register_product_actions(bridge, self.config, mock.Mock())
@@ -551,11 +652,11 @@ class ActionTests(unittest.TestCase):
     def test_a_product_is_read_for_browsing_with_the_fields_of_the_settings(self):
         self.config.config.workspaces[PORTFOLIO_KIND] = WorkspaceConfig(workspace_id="77", component_field="PRIMARY",
                                                                         variants=VariantsConfig(link_column="VARIANT"))
-        self.service.return_value.contents.return_value = {"product": "24-1 - Gearbox"}
+        self.service.return_value.contents.return_value = {"primary": None, "link_column": "VARIANT", "columns": [], "rows": []}
         self.reads.contents({"token": "t1", "item": "901"})
         self.finish()
         self.service.return_value.contents.assert_called_once_with("77", "901", "PRIMARY", "VARIANT")
-        self.assertEqual(self.reads.status({"token": "t1"})["result"], {"product": "24-1 - Gearbox"})
+        self.assertEqual(self.reads.status({"token": "t1"})["result"], {"primary": None, "link_column": "VARIANT", "columns": [], "rows": []})
 
     def test_a_product_is_not_read_for_browsing_without_one_chosen_or_the_primary_field(self):
         answer = self.reads.contents({"token": "t1", "item": ""})

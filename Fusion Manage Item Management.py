@@ -331,7 +331,7 @@ def _run(context) -> None:
         }
         _ribbon = Ribbon(_ui, panels, RIBBON_HOST_TAB_NAME, ToolbarMenu(BROWSE_MENU_ID, quick_access_menu_name(), _icon("logo"), [browse_products]))
         _ribbon.register()
-        # Everything but Preferences needs the Items workspace set up; it stays greyed out until it is. The drawing's PDF also
+        # Everything but Settings needs the Items workspace set up; it stays greyed out until it is. The drawing's PDF also
         # needs the drawing loaded: looked at again on Fusion's document and workspace events, and every few seconds while a drawing loads.
         _gate = SetupGate(_ui, menu_commands + _ribbon.commands(), setup_problem, drawing_source.problem, portfolio_problem,
                           _export_dialog.problem)

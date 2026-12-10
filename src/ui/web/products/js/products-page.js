@@ -1,9 +1,13 @@
 /**
- * The View product portfolio window: it first says where the open design is used (``products_usage``), then, to assign it, browses the Portfolio Management workspace by view. It asks for the views (``products_views``), and for a page of
- * the rows of the one chosen (``products_rows``), and creates a new product (``products_create``) from a form made of the workspace's own
- * sections and fields (``products_form``). Python answers a request at once with
- * "pending" and the page asks for the outcome (``products_status``) until it is there. Choosing a row only marks it for now.
- * The dialogs that rename, delete and create a view are in product-views.js; the page keeps the state of the list and lends them what they need.
+ * The Product Portfolio window: its page controller. The window is opened one of two ways (``products_mode``): to see where the open design is
+ * used (the usage screen, from which Assign to product opens the list), or to browse the products (the list, and the details of a product). The
+ * page asks for the views of the Portfolio Management workspace (``products_views``) and for a page of the rows of the one chosen
+ * (``products_rows``), draws the list, and keeps its state: the view, the page, the row chosen. Python answers a request at once with "pending"
+ * and the page asks for the outcome (``products_status``) until it is there.
+ *
+ * The rest are modules the page lends what it shares: usage.js (where the design is used), browse.js (what one product holds), assign.js (the
+ * question asked when the design is assigned), product-form.js (the form of a product), product-views.js (the dialogs that rename, delete and
+ * create a view) and filters.js (the filters and columns panel).
  * Layer: UI, and the page controller (application) of this window.
  */
 (function (ns) {
@@ -13,14 +17,11 @@
   const $ = ns.$;
   const el = ns.el;
   const t = ns.i18n.t;
-  const blank = ns.validators.blank;
 
   const POLL_MS = 300;       // how often an unanswered request is asked about again
   const PAGE_SIZE = 50;      // rows asked for at a time
   const COMPACT_KEY = 'products.compact';   // whether the rows are shown close together, kept for the next opening
   const VIEW_KEY = 'products.view';   // the view chosen last, kept for the next opening
-  const CHECK = 'M5 12.5l4.5 4.5L19 7.5';   // the tick beside the view in use
-  const FORM_DEBOUNCE_MS = 150;   // the form's filters and its footer look again once the typing has paused
 
   let seq = 0;               // numbers the requests, so each has a token of its own
   const waiting = {};        // token -> what to do with the answer
@@ -37,7 +38,6 @@
   let selected = '';         // id of the row chosen
   let busy = true;           // the list is being read: nothing on the page can be pressed until it is done
   let canCreate = true;      // the user may add items to the workspace, so may create a product
-  let assigning = false;     // the open design is being assigned to the chosen product
   let columnsToken = null;   // the read of columns that is wanted
   let definition = null;     // [{id, title, filters, applied}] of the view chosen, as the view describes itself (null until known)
   let definitionView = '';   // the view the definition is of
@@ -51,12 +51,6 @@
 
   /** What a refused request says, in words. */
   function failure(answer) { return answer.message || t('products.unknown_error'); }
-
-  /** ``fn`` run once ``ms`` after the last call. */
-  function debounced(fn, ms) {
-    let timer = 0;
-    return function () { clearTimeout(timer); timer = setTimeout(fn, ms); };
-  }
 
   // ---- Asking Python -------------------------------------------------------------------
 
@@ -171,7 +165,26 @@
     deleted: function (id) { if (view === id) { view = ''; remember(''); selected = ''; } },   // the list is read again and shows another view
     created: function (id) { view = id; remember(view); selected = ''; }   // the list is read again and the new view is the one shown
   });
-  const browser = ns.browse.init({ ask: ask, failure: failure, open: usage.openInFusion, openLightbox: openLightbox, back: function () { showScreen('list'); } });
+  const browser = ns.browse.init({ ask: ask, failure: failure, openLightbox: openLightbox, back: function () { showScreen('list'); } });
+  // The form of a product (product-form.js) asks through the page's own request, form controls and error line, and tells it when a product is saved.
+  const form = ns.productForm.init({
+    ask: ask,
+    failure: failure,
+    setAlert: setAlert,
+    fc: fc,
+    show: showScreen,
+    saved: function (id, changed) { selected = id; loadRows(changed ? page : 1); }   // a new product is in the view, if the view's filter lets it be; a changed one is read again where it is
+  });
+  // The assign question (assign.js) asks through the page's own request, form controls and error line, and tells it when the design is assigned.
+  const assign = ns.assign.init({
+    ask: ask,
+    failure: failure,
+    fc: fc,
+    showError: showError,
+    selected: function () { return selected; },
+    refresh: refreshControls,
+    assigned: function () { loadRows(page); showScreen('usage'); usage.load(); }   // the way the design stands to the products has changed: say how it stands now
+  });
 
   // ---- Views ---------------------------------------------------------------------------
 
@@ -197,8 +210,8 @@
   function refreshRowControls() {
     $('products-new').hidden = !canCreate || browsing;   // a browser only views
     $('products-new').disabled = busy;
-    $('products-edit').disabled = busy || assigning || !selected;
-    $('products-assign').disabled = busy || assigning || !selected;
+    $('products-edit').disabled = busy || assign.isAssigning() || !selected;
+    $('products-assign').disabled = busy || assign.isAssigning() || !selected;
     $('products-details').disabled = busy || !selected;
   }
 
@@ -449,7 +462,7 @@
   const PICTURES_AT_ONCE = 8;
   const pictureQueue = [];
   let pictureRunning = 0;
-  const pictureCache = {};   // 'item:field' -> data uri ('' when there is none)
+  const pictureCache = {};   // 'item:field' -> data uri ('' when the row holds none); a picture that could not be read is not kept
 
   function pumpPictures() {
     while (pictureRunning < PICTURES_AT_ONCE && pictureQueue.length) {
@@ -458,9 +471,13 @@
       pictureRunning++;
       ask('products_image', { item: job.item, field: job.field, number: job.number }, function (answer) {
         pictureRunning--;
-        const uri = answer.ok ? answer.result.image : '';
-        pictureCache[job.item + ':' + job.field] = uri;
-        showPicture(job.cell, uri);
+        if (answer.ok) {
+          pictureCache[job.item + ':' + job.field] = answer.result.image;
+          showPicture(job.cell, answer.result.image);
+        } else {   // not kept, so the next page of the view asks again; why is on the cell
+          showPicture(job.cell, '');
+          job.cell.title = failure(answer);
+        }
         pumpPictures();
       });
     }
@@ -562,7 +579,10 @@
 
   /** Read the columns of ``id`` and show the header at once, while its rows are still on the way. */
   function readColumns(id) {
-    if (definitionView !== id) definition = null;   // what is held is of another view
+    if (definitionView !== id) {   // what is held is of another view, and so is what the panel of filters and columns holds: its Save would write the one into the other
+      definition = null;
+      ns.filters.close();
+    }
     const token = ask('products_columns', { view: id }, function (answer) {
       if (token !== columnsToken || id !== view) return;   // a newer read has taken its place
       ns.filters.preload();
@@ -591,243 +611,14 @@
     rowsToken = token;
   }
 
-  // ---- A new product -------------------------------------------------------------------
-  // The form is the workspace's own, laid out as the Item panel lays out an item: a bar for each section, a label and its control on each
-  // line, and the grids of fields as grids. It takes the place of the list, under the same top bar, and is read from Fusion Manage each
-  // time it is opened, so a change to the workspace shows at once.
-
-  const MIN_MATRIX_COLUMN_PX = 150;   // a grid column is never squeezed below this: a narrow panel scrolls the grid sideways
-  const LABEL_COLUMN_WIDTH = '160px';
-
-  let formParts = [];    // [{card, rows: [record], grids: [{wrap, records}]}]: what the filters of the form show and hide
-  let editing = '';      // the id of the product the form changes ('' while it makes a new one)
-  let opened = 0;        // counts the openings of the form, so an answer for one that has been closed is let go
-
-  function formShown() { return !$('products-formview').hidden; }
-
-  function formError(message) { setAlert('products-form-error', message); }
-
-  /** Does the field pass the filters above the form (``filters``: ``{text, required}``)? */
-  function fieldShown(record, filters) {
-    if (filters.text && record.title.toLowerCase().indexOf(filters.text) < 0) return false;
-    return !filters.required || !!record.required;
-  }
-
-  /** Show the fields that pass the filters, and the sections and grids that still have one. */
-  function applyFormFilters() {
-    const filters = { text: $('products-fields-search').value.trim().toLowerCase(), required: $('products-fields-required').checked };
-    let any = false;
-    formParts.forEach(function (part) {
-      let shown = 0;
-      part.rows.forEach(function (record) {
-        const on = fieldShown(record, filters);
-        record.wrap.classList.toggle('pf-filtered', !on);
-        if (on) shown++;
-      });
-      part.grids.forEach(function (grid) {
-        const on = grid.records.some(function (record) { return fieldShown(record, filters); });
-        grid.wrap.classList.toggle('pf-filtered', !on);
-        if (on) shown++;
-      });
-      part.card.classList.toggle('pf-filtered', !shown);
-      if (shown) any = true;
-    });
-    $('products-fields-none').hidden = any || !fc.fields.length;
-  }
-
-  function resetFormFilters() {
-    $('products-fields-search').value = '';
-    $('products-fields-required').checked = false;
-  }
-
-  // ---- Footer: the form checked live -------------------------------------------------------
-
-  let sending = false;
-
-  /** Show the form's state in the footer, and let Save be pressed only when nothing is left to fix. */
-  function refreshFooter() {
-    const footer = $('products-footer');
-    const text = $('products-footer-text');
-    if (!fc.fields.length) {
-      footer.dataset.state = 'loading';
-      text.textContent = formShown() && !$('products-form-body').querySelector('.form-empty') ? t('products.footer_loading') : '';
-      $('products-create').disabled = true;
-      return;
-    }
-    const now = fc.readiness();
-    footer.dataset.state = now.open ? 'issues' : 'ready';
-    text.textContent = now.open ? t('products.footer_issues', { n: now.open })
-      : t('products.footer_ready');
-    $('products-create').disabled = sending || now.open > 0;
-    if (!$('products-checklist-modal').hidden) paintChecklist(now);
-  }
-
-  const scheduleFormFilters = debounced(applyFormFilters, FORM_DEBOUNCE_MS);
-  const scheduleFooter = debounced(refreshFooter, FORM_DEBOUNCE_MS);   // after the control has taken the change, and the typing has paused
-
-  /** Take the person to a field and say what is wrong with it. */
-  function goTo(record, keepMessage) {
-    if (!keepMessage) fc.showState(record);
-    const target = record.input.control || record.input.querySelector('input, textarea, button, select') || record.input;
-    target.focus();
-    target.scrollIntoView({ block: 'center' });
-  }
-
-  function checklistGroup(title, items) {
-    const group = el('section', 'pf-check-group');
-    group.appendChild(el('h3', '', title));
-    items.forEach(function (item) { group.appendChild(item); });
-    return group;
-  }
-
-  function checklistItem(record, mark, text, jump) {
-    const item = el(jump ? 'button' : 'div', 'pf-check-item ' + mark);
-    if (jump) {
-      item.type = 'button';
-      item.addEventListener('click', function () { closeChecklist(); goTo(record); });
-    }
-    item.appendChild(el('span', 'pf-check-mark', mark === 'done' ? '✓' : '!'));
-    const words = el('span', 'pf-check-text');
-    words.appendChild(el('b', '', record.title));
-    if (text) words.appendChild(el('span', '', text));
-    item.appendChild(words);
-    return item;
-  }
-
-  /** The list behind the footer: every required field, everything entered that is not right, and what Fusion Manage checks for itself. */
-  function paintChecklist(now) {
-    const body = $('products-checklist-body');
-    body.textContent = '';
-    const done = now.needed.filter(function (n) { return n.done; }).length;
-    body.appendChild(checklistGroup(t('products.check_required', { done: done, total: now.needed.length }),
-      now.needed.length ? now.needed.map(function (n) { return checklistItem(n.field, n.done ? 'done' : 'bad', '', !n.done); })
-        : [el('p', 'muted', t('products.check_required_none'))]));
-    body.appendChild(checklistGroup(t('products.check_attention', { n: now.problems.length }),
-      now.problems.length ? now.problems.map(function (p) { return checklistItem(p.field, 'bad', p.message, true); })
-        : [el('p', 'muted', t('products.check_attention_none'))]));
-  }
-
-  function openChecklist() {
-    $('products-checklist-modal').hidden = false;
-    paintChecklist(fc.readiness());
-    $('products-checklist-close').focus();
-  }
-
-  function closeChecklist() { $('products-checklist-modal').hidden = true; }
-
-  /** Saving: three bouncing balls over the form until Fusion Manage answers. */
-  function setSending(on) {
-    sending = on;
-    $('products-sending').hidden = !on;
-    $('products-form').setAttribute('aria-busy', String(on));
-    $('products-form-cancel').disabled = on;
-    refreshFooter();
-  }
-
-  function matrixTable(matrix, records) {
-    const table = el('table', 'item-matrix');
-    const cols = el('colgroup');
-    for (let i = 0; i <= matrix.columns.length; i++) {   // the first is the column of row labels, a little wider
-      const col = el('col');
-      if (i === 0) col.style.width = LABEL_COLUMN_WIDTH;
-      cols.appendChild(col);
-    }
-    table.appendChild(cols);
-    table.style.minWidth = ((matrix.columns.length + 1) * MIN_MATRIX_COLUMN_PX) + 'px';
-    const head = el('tr');
-    head.appendChild(el('th'));
-    matrix.columns.forEach(function (c) {
-      const th = el('th', '', c);
-      th.title = c;
-      head.appendChild(th);
-    });
-    table.appendChild(head);
-    matrix.rows.forEach(function (row, i) {
-      const tr = el('tr');
-      tr.appendChild(el('td', 'item-matrix-label', matrix.labels[i]));
-      row.forEach(function (field) {
-        const td = el('td', 'form-cell');
-        if (field && field.kind === 'auto') {
-          td.appendChild(fc.autoBox(field));
-        } else if (field) {
-          const record = fc.addField(field, td);
-          records.push(record);
-          td.appendChild(record.input);
-          td.appendChild(record.error);
-          if (field.required) td.title = field.title + ' *';
-        }
-        tr.appendChild(td);
-      });
-      table.appendChild(tr);
-    });
-    const wrap = el('div', 'item-matrix-wrap');   // a wide grid scrolls sideways
-    wrap.appendChild(table);
-    return wrap;
-  }
-
-  function clearFormBody() {
-    const body = $('products-form-body');
-    body.textContent = '';
-    body.classList.remove('loading');
-  }
-
-  function paintForm(form) {
-    clearFormBody();
-    const body = $('products-form-body');
-    fc.reset();
-    formParts = [];
-    form.sections.forEach(function (section, index) {
-      const content = el('div');
-      const part = { card: null, rows: [], grids: [] };
-      formParts.push(part);
-      section.fields.forEach(function (field) {
-        const line = fc.fieldLine(field);
-        if (field.kind === 'auto' || field.kind === 'info') {   // not editable, but the filters still apply to it
-          if (field.kind === 'auto') line.value.appendChild(fc.autoBox(field));
-          part.rows.push({ title: field.title, required: false, wrap: line.row });
-        } else {
-          const record = fc.addField(field, line.row);
-          part.rows.push(record);
-          fc.fillLine(line, record);
-        }
-        line.row.appendChild(field.description ? fc.infoIcon(field.description) : el('span'));
-        content.appendChild(line.row);
-      });
-      section.matrices.forEach(function (matrix) {
-        const records = [];
-        const wrap = matrixTable(matrix, records);
-        part.grids.push({ wrap: wrap, records: records });
-        content.appendChild(wrap);
-      });
-      // as the workspace has it: a section it holds folded starts folded
-      part.card = ns.section.make(section.title + ' (' + (index + 1) + ' of ' + form.sections.length + ')', content, { folded: section.collapsed });
-      body.appendChild(part.card);
-    });
-    if (!fc.fields.length) body.appendChild(el('p', 'form-empty', t('products.form_empty')));
-    applyFormFilters();
-    refreshFooter();
-  }
-
-  function showLoading() {
-    const body = $('products-form-body');
-    body.textContent = '';
-    body.classList.add('loading');   // the balls are in the middle of the page, not at the top
-    const loader = el('div', 'loader form-loader');
-    loader.appendChild(ns.balls(t('products.loading_form')));
-    loader.appendChild(el('p', 'muted', t('products.loading_form')));
-    body.appendChild(loader);
-  }
-
-  function showPage(form) {
-    showScreen(form ? 'form' : 'list');
-  }
+  // ---- Screens -------------------------------------------------------------------------
 
   /** Show one of the screens: ``usage`` (where the open design is used), ``list`` (the products, to assign it to one, or to browse), ``form``, or
    *  ``browse`` (what one product holds). */
   function showScreen(name) {
     $('products-usageview').hidden = name !== 'usage';
     $('products-browseview').hidden = name !== 'browse';
-    document.querySelector('.products').hidden = name !== 'list';
+    $('products-listview').hidden = name !== 'list';
     $('products-formview').hidden = name !== 'form';
   }
 
@@ -850,361 +641,16 @@
     browser.show(selected);
   }
 
+  /** Open the form of a new product (``itemId`` is ''), or of the product ``itemId``. */
+  function openForm(itemId) {
+    ns.filters.close();
+    form.open(itemId);
+  }
+
   /** The list of products: asked for the first time it is shown. */
   function openList() {
     showScreen('list');
     if (!started) loadViews();
-  }
-
-  // ---- Assigning ------------------------------------------------------------------------
-  // The open design becomes the Primary Component of the chosen product. When the product has one already, the person is asked whether to
-  // replace it or to add the design as a variant (``mode`` ``replace`` or ``variant``).
-
-  const ASSIGNING_DELAY_MS = 250;   // an assign that is done sooner shows no dialog, so it does not flash
-  let assigningTimer = 0;
-
-  /** ``checking``: the first request, that looks at what the product holds; after a choice it is the update that is named. */
-  function setAssigning(on, checking) {
-    assigning = on;
-    clearTimeout(assigningTimer);
-    $('products-assigning-title').textContent = checking ? t('products.checking_title') : t('products.assigning_title');
-    $('products-assigning-text').textContent = checking ? t('products.checking_text') : t('products.assigning_text');
-    if (on) assigningTimer = setTimeout(function () { $('products-assigning').hidden = false; }, ASSIGNING_DELAY_MS);
-    else $('products-assigning').hidden = true;
-    $('products-assign').textContent = on ? t('products.assigning') : t('products.assign');
-    refreshControls();
-  }
-
-  function closeAssignAsk() { $('products-assign-modal').hidden = true; assignAsk++; }
-
-  let assignChoice = '';      // 'replace', 'variant', or '' while nothing is chosen
-  let assignStep = 'choose';  // where the person is in the question: choose, review (Replace) or details (the new row)
-  let assignInfo = null;      // what the product holds of components, and how the design stands to it (``products_inspect``)
-  let assignAsk = 0;          // numbers the times the question is asked, so an answer for an earlier one is dropped
-  let variantSpecs = null;    // the columns of the Variants grid to fill in, once read
-  let variantRecords = null;  // the controls for them in the question: null until they are there
-
-  /** Press Assign Product: look at what the product holds, then assign at once when nothing is in the way, else ask what to do. */
-  function startAssign() {
-    showError('');
-    setAssigning(true, true);
-    ask('products_inspect', { item: selected }, function (answer) {
-      setAssigning(false);
-      if (!answer.ok) { showError(failure(answer)); return; }
-      const info = answer.result;
-      if (!info.primary && !info.rows.some(function (r) { return r.state !== 'other'; })) { assign(''); return; }
-      openAssign(info);
-    });
-  }
-
-  function setCard(id, off, sub) {
-    $(id).disabled = off;
-    $(id + '-sub').textContent = sub;
-  }
-
-  /** A component with its revision: ``PN-1 - Axle`` and a badge. */
-  function revisionBadge(badge, label) {
-    badge.textContent = label || '';
-    badge.hidden = !label;
-  }
-
-  /** What the texts of the question fill in: the design's number, and the primary component the product has. */
-  function namesOf(info) {
-    return { number: info.number, current: info.primary ? info.primary.title : '' };
-  }
-
-  function openAssign(info) {
-    assignInfo = info;
-    assignAsk++;
-    variantRecords = null;
-    const product = info.product || t('products.assign_this_product');
-    const names = namesOf(info);
-    $('products-assign-title').textContent = t('products.assign_title_open', { product: product, number: info.number });
-    const primarySame = info.primary_state === 'same';
-    const variantSame = info.rows.some(function (r) { return r.state === 'same'; });
-    setCard('products-assign-replace', primarySame, primarySame ? t('products.assign_card_primary_same') : t('products.assign_replace_sub'));
-    setCard('products-assign-variant', variantSame, variantSame ? t('products.assign_card_variant_same') : t('products.assign_variant_sub'));
-    paintReplacePane(info, names);
-    paintRevisions(info, names);
-    $('products-assign-keep-row').hidden = $('products-assign-options-title').hidden = !info.primary || info.primary_state !== 'other';
-    $('products-assign-keep').checked = true;
-    $('products-assign-keep-text').textContent = t('products.assign_keep', names);
-    $('products-assign-fields-list').textContent = '';
-    $('products-assign-fields-note').hidden = true;
-    markChoice('');
-    goStep('choose');
-    loadVariantFields();
-    $('products-assign-modal').hidden = false;
-    const first = info.primary ? 'variant' : 'replace';   // a product with a primary gets a variant; one without gets its primary
-    if (!$('products-assign-' + first).disabled) { chooseAssign(first); $('products-assign-' + first).focus(); }
-  }
-
-  /** The right-hand pane of Replace: the primary component the product has, and what takes its place. */
-  function paintReplacePane(info, names) {
-    const p = info.primary;
-    $('products-assign-cur-name').textContent = p ? p.title : t('products.assign_no_primary');
-    revisionBadge($('products-assign-cur-rev'), p ? p.revision : '');
-    $('products-assign-new-name').textContent = info.title || info.number;
-    revisionBadge($('products-assign-new-rev'), info.revision);
-    const note = $('products-assign-replace-note');   // nothing is said of a plain change: the two lines show it
-    note.textContent = info.primary_state === 'same' ? t('products.assign_same_note', names)
-      : info.primary_state === 'revision' ? t('products.assign_revision_note', { number: info.number, have: (p.revision || p.title), want: (info.revision || info.title) })
-      : '';
-    note.hidden = !note.textContent;
-  }
-
-  /** What is under the cards when the design is added as a variant and another revision of it is one already: each, with the way to update it. */
-  function paintRevisions(info, names) {
-    const box = $('products-assign-revisions');
-    box.textContent = '';
-    const others = info.rows.filter(function (r) { return r.state === 'revision'; });
-    box.dataset.has = others.length ? '1' : '';
-    if (!others.length) return;
-    box.appendChild(el('p', 'pfa-note', t('products.assign_variant_revision_note', names)));
-    others.forEach(function (r) {
-      const line = el('div', 'pfa-rev');
-      line.appendChild(el('span', 'pfa-rev-name', r.title));
-      line.appendChild(el('span', 'pfa-badge warn', t('products.assign_state_revision')));
-      const update = el('button', 'btn btn-secondary pfa-rev-update', t('products.assign_update_revision', { revision: info.revision || info.title }));
-      update.type = 'button';
-      update.addEventListener('click', function () { closeAssignAsk(); assign('variant_update', {}, r.id); });
-      line.appendChild(update);
-      box.appendChild(line);
-    });
-  }
-
-  function markChoice(which) {
-    assignChoice = which;
-    $('products-assign-replace').setAttribute('aria-checked', String(which === 'replace'));
-    $('products-assign-variant').setAttribute('aria-checked', String(which === 'variant'));
-  }
-
-  /** Mark one of the two cards as chosen (the person goes on with Next). */
-  function chooseAssign(which) {
-    markChoice(which);
-    syncAssign();
-  }
-
-  /** Whether a row is to be added to the Variants grid with this choice: the design as a variant, or the one replaced kept as a variant. */
-  function addsRow() {
-    return assignChoice === 'variant' || (assignChoice === 'replace' && !$('products-assign-keep-row').hidden && $('products-assign-keep').checked);
-  }
-
-  /** The steps of the question for the choice made: setting the primary is reviewed; a row added to the Variants grid has details to fill in. */
-  function stepsOf() {
-    if (!assignChoice) return ['choose'];
-    const details = addsRow() && (variantRecords === null || variantRecords.length > 0) ? ['details'] : [];
-    return (assignChoice === 'replace' ? ['choose', 'review'] : ['choose']).concat(details);
-  }
-
-  /** Show one step: its part of the dialog, and what is said above it. */
-  function goStep(step) {
-    assignStep = step;
-    $('products-assign-card').dataset.step = step;
-    $('products-assign-choices').hidden = step !== 'choose';
-    $('products-assign-panel').hidden = step === 'choose';
-    $('products-assign-pane-replace').hidden = step !== 'review';
-    $('products-assign-fields').hidden = step !== 'details';
-    const names = namesOf(assignInfo);
-    $('products-assign-text').textContent = step === 'review' ? t('products.assign_lead_review')
-      : step === 'details' ? t('products.assign_lead_details')
-      : (assignInfo.primary ? t('products.assign_lead', names) : t('products.assign_lead_open', names));
-    syncAssign();
-  }
-
-  function nextAssign() {
-    if ($('products-assign-confirm').disabled) return;
-    const steps = stepsOf();
-    const at = steps.indexOf(assignStep);
-    if (at < steps.length - 1) goStep(steps[at + 1]); else confirmAssign();
-  }
-
-  function backAssign() {
-    const steps = stepsOf();
-    const at = steps.indexOf(assignStep);
-    if (at > 0) goStep(steps[at - 1]);
-  }
-
-  /** A grid has no other field of the form to check a column against. */
-  function noOtherField() { return null; }
-
-  /** Show the columns of the Variants grid to fill in, in the question. */
-  function paintVariantFields(specs) {
-    const list = $('products-assign-fields-list');
-    list.textContent = '';
-    const records = [];
-    specs.forEach(function (field) {
-      if (field.kind === 'auto' || field.kind === 'info') return;
-      const line = fc.fieldLine(field);
-      const record = fc.makeRecord(field, line.row, noOtherField);
-      fc.fillLine(line, record);
-      if (field.description) line.label.appendChild(fc.infoIcon(field.description));   // what the column is for, beside its name
-      fc.watchFocus(record);
-      list.appendChild(line.row);
-      records.push(record);
-    });
-    return records;
-  }
-
-  /** Read the columns of the Variants grid (once), and show them in the question. */
-  function loadVariantFields() {
-    const note = $('products-assign-fields-note');
-    function show(specs, message) {
-      variantRecords = paintVariantFields(specs);
-      note.textContent = message || (variantRecords.length ? '' : t('products.assign_fields_none'));
-      note.hidden = !note.textContent;
-      syncAssign();
-    }
-    if (variantSpecs) { show(variantSpecs, ''); return; }
-    note.textContent = t('products.assign_fields_loading');
-    note.hidden = false;
-    const mine = assignAsk;
-    ask('products_variant_form', {}, function (answer) {
-      if (mine !== assignAsk) return;
-      if (answer.ok) { variantSpecs = answer.result.fields; show(variantSpecs, ''); }
-      else show([], failure(answer));
-    });
-  }
-
-  /** The steps of the question as a row of numbered dots: the ones done are ticked, the one in view is filled. */
-  function paintStepper(steps, at) {
-    const names = { choose: t('products.assign_step_choose'), review: t('products.assign_step_review'),
-                    details: t('products.assign_step_details') };
-    const list = $('products-assign-stepper');
-    list.textContent = '';
-    steps.forEach(function (step, i) {
-      const item = el('li', i < at ? 'done' : (i === at ? 'current' : ''));
-      if (i === at) item.setAttribute('aria-current', 'step');
-      const dot = el('span', 'pfa-dot');
-      if (i < at) dot.appendChild(ns.svg([CHECK], 14)); else dot.textContent = String(i + 1);
-      item.appendChild(dot);
-      item.appendChild(el('span', 'pfa-step-name', names[step]));
-      list.appendChild(item);
-    });
-  }
-
-  /** The state of the question: the step's buttons, and Next or Confirm pressable once the step is done. */
-  function syncAssign() {
-    const steps = stepsOf();
-    const at = Math.max(0, steps.indexOf(assignStep));
-    const last = at === steps.length - 1 && assignStep !== 'choose';
-    paintStepper(steps, at);
-    $('products-assign-revisions').hidden = assignStep !== 'choose' || assignChoice !== 'variant' || !$('products-assign-revisions').dataset.has;   // under the cards, once the variant is chosen
-    $('products-assign-back').hidden = assignStep === 'choose';
-    $('products-assign-confirm').textContent = last ? t('products.assign_confirm') : t('products.assign_next');
-    let ready = assignStep === 'choose' ? !!assignChoice : true;
-    if (assignStep === 'details') {
-      ready = variantRecords !== null && variantRecords.every(function (r) {
-        const v = fc.valueOf(r);
-        return blank(v) ? !r.required : !ns.validators.check(r, v, r.lookup);
-      });
-    }
-    $('products-assign-confirm').disabled = !ready;
-  }
-
-  function confirmAssign() {
-    const mode = assignChoice === 'variant' ? 'variant' : (addsRow() ? 'replace_move' : 'replace');
-    const row = {};
-    if (addsRow()) variantRecords.forEach(function (r) { const v = fc.valueOf(r); if (!blank(v)) row[r.id] = v; });
-    closeAssignAsk();
-    assign(mode, row);
-  }
-
-  function assign(mode, row = {}, rowId = '') {
-    showError('');
-    setAssigning(true, !mode);
-    ask('products_assign', { item: selected, mode: mode, row: row, row_id: rowId }, function (answer) {
-      setAssigning(false);
-      if (!answer.ok) { showError(failure(answer)); return; }
-      const done = answer.result;
-      if (done.status === 'exists') { startAssign(); return; }
-      loadRows(page);
-      showScreen('usage');   // the way the design stands to the products has changed: say how it stands now
-      usage.load();
-    });
-  }
-
-  /** Open the form: for a new product, or (with ``itemId``) for changing that one, filled with what it holds. */
-  function openForm(itemId) {
-    ns.filters.close();
-    resetFormFilters();
-    editing = itemId || '';
-    const mine = ++opened;
-    $('products-form-title').textContent = editing ? t('products.form_edit_title') : t('products.form_title');
-    showPage(true);
-    formError('');
-    showLoading();
-    refreshFooter();
-    let form = null;
-    let values = null;
-    let failed = false;
-    function arrived() {
-      if (failed || mine !== opened || !form || (editing && !values)) return;
-      paintForm(form);
-      if (values) fc.fields.forEach(function (f) { if (f.id in values) fc.setFieldValue(f, values[f.id], function () { return mine === opened; }); });
-      refreshFooter();
-      const first = fc.fields.find(function (f) { return fc.aimable(f.kind, f.input) || f.kind === 'select'; });
-      if (first) (first.input.control || first.input).focus();
-    }
-    function failedWith(answer) {
-      if (failed || mine !== opened) return;
-      failed = true;
-      clearFormBody();
-      formError(failure(answer));
-    }
-    ask('products_form', {}, function (answer) {
-      if (!answer.ok) { failedWith(answer); return; }
-      form = answer.result;
-      arrived();
-    });
-    if (editing) {
-      ask('products_item', { item: editing }, function (answer) {
-        if (!answer.ok) { failedWith(answer); return; }
-        values = answer.result;
-        arrived();
-      });
-    }
-  }
-
-  function closeForm() {
-    opened++;
-    editing = '';
-    showPage(false);
-    clearFormBody();
-    fc.reset();
-    formParts = [];
-    closeChecklist();
-    refreshFooter();
-  }
-
-  /** Fusion Manage did not accept the product: what it said of the form, and under each field it named what it said of that. */
-  function refused(answer) {
-    formError(failure(answer));
-    const first = fc.showRefusals(answer.fields);
-    if (first) goTo(first, true);
-  }
-
-  function create(event) {
-    event.preventDefault();
-    formError('');
-    const checked = fc.collect();
-    const first = checked.first;
-    const values = checked.values;
-    if (first) {
-      formError(t('products.fix_fields'));
-      goTo(first);
-      return;
-    }
-    if (sending) return;
-    setSending(true);
-    const changing = editing;
-    ask(changing ? 'products_update' : 'products_create', changing ? { item: changing, values: values } : { values: values }, function (answer) {
-      setSending(false);
-      if (!answer.ok) { refused(answer); return; }
-      selected = answer.result.id;
-      closeForm();
-      loadRows(changing ? page : 1);   // a new product is in the view, if the view's filter lets it be; a changed one is read again where it is
-    });
   }
 
   // ---- Start ---------------------------------------------------------------------------
@@ -1218,9 +664,8 @@
   /** Escape closes the one thing in front: a dialog, else the form. */
   function closeFrontmost() {
     if (productViews.closeFront()) return;
-    if (!$('products-assign-modal').hidden) { closeAssignAsk(); return; }
-    if (!$('products-checklist-modal').hidden) { closeChecklist(); return; }
-    if (formShown()) closeForm();
+    if (assign.closeFront()) return;
+    form.closeFront();
   }
 
   (function start() {
@@ -1246,30 +691,14 @@
 
     $('products-new').addEventListener('click', function () { openForm(''); });
     $('products-edit').addEventListener('click', function () { openForm(selected); });
-    $('products-assign').addEventListener('click', startAssign);
     $('products-details').addEventListener('click', showDetails);
     $('products-usage-assign').addEventListener('click', openList);
     $('products-back').addEventListener('click', function () { showScreen('usage'); });
     $('products-usage-recheck').addEventListener('click', usage.load);
-    $('products-assign-replace').addEventListener('click', function () { chooseAssign('replace'); });
-    $('products-assign-back').addEventListener('click', backAssign);
-    $('products-assign-variant').addEventListener('click', function () { chooseAssign('variant'); });
-    $('products-assign-confirm').addEventListener('click', nextAssign);
-    $('products-assign-keep').addEventListener('change', syncAssign);
-    ['input', 'change'].forEach(function (name) { $('products-assign-fields').addEventListener(name, syncAssign); });
-    $('products-assign-cancel').addEventListener('click', closeAssignAsk);
-    $('products-assign-modal').addEventListener('click', function (event) { if (event.target === event.currentTarget) closeAssignAsk(); });
-    ['search', 'required'].forEach(function (name) { $('products-fields-' + name).addEventListener('input', scheduleFormFilters); });
     ns.filters.init({ ask: ask, fail: function (answer) { showError(failure(answer)); }, definition: function () { return definition; }, apply: applyFilterChanges });
-    $('products-form-cancel').addEventListener('click', closeForm);
-    $('products-form').addEventListener('submit', create);
     document.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape' && !sending) closeFrontmost();
+      if (event.key === 'Escape') closeFrontmost();
     });
-    ['input', 'change', 'click'].forEach(function (name) { $('products-form').addEventListener(name, scheduleFooter); });
-    $('products-checklist').addEventListener('click', openChecklist);
-    $('products-checklist-close').addEventListener('click', closeChecklist);
-    $('products-checklist-modal').addEventListener('click', function (event) { if (event.target === event.currentTarget) closeChecklist(); });
     $('products-prev').addEventListener('click', function () { loadRows(page - 1); });
     $('products-next').addEventListener('click', function () { loadRows(page + 1); });
 

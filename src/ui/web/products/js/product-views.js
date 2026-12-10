@@ -47,7 +47,7 @@
   let host = null;   // what the page lends (see the top)
   let renaming = null;   // {id, name, working} while the rename question is open
   let deleting = null;   // {id, name, working} while the delete question is open
-  let newView = null;    // while the dialog is open: {fields: [{key, title, group}] (null until read), chosen: [keys, in the order shown], making}
+  let newView = null;    // while the dialog is open: {fields: [{key, title, group}] (null until read), failed (they could not be read), chosen: [keys, in the order shown], making}
 
   // ---- Rename a view -----------------------------------------------------------------
 
@@ -207,7 +207,7 @@
       });
     });
     repaintList($('products-newview-list'), function (list) {
-      if (!fields) { list.appendChild(el('p', 'pf-newview-note', t('products.newview_loading'))); return; }
+      if (!fields) { if (!newView.failed) list.appendChild(el('p', 'pf-newview-note', t('products.newview_loading'))); return; }
       const words = $('products-newview-search').value.trim().toLowerCase();
       const left = fields.filter(function (f) { return newView.chosen.indexOf(f.key) < 0; });
       const shown = left.filter(function (f) { return !words || (f.title + ' ' + f.group).toLowerCase().indexOf(words) >= 0; });
@@ -229,23 +229,26 @@
 
   function openNewView() {
     if (host.isBusy()) return;
-    newView = { fields: null, chosen: [], making: false };
+    newView = { fields: null, failed: false, chosen: [], making: false };
     $('products-newview-name').value = t('products.newview_default_name');
     $('products-newview-search').value = '';
     newViewError('');
     $('products-newview-modal').hidden = false;
     $('products-newview-name').select();
     paintNewView();
-    syncNewView();
     const mine = newView;
     host.ask('products_fields', {}, function (answer) {
       if (newView !== mine) return;   // closed while it was read
-      if (!answer.ok) { newViewError(host.failure(answer)); mine.fields = []; }
-      else mine.fields = answer.result.fields;
+      if (!answer.ok) {   // no lists to choose from, and no view to make: the reason is shown, and Cancel is the way out
+        mine.failed = true;
+        newViewError(host.failure(answer));
+        paintNewView();
+        return;
+      }
+      mine.fields = answer.result.fields;
       const known = new Set(mine.fields.map(function (f) { return f.key; }));
       mine.chosen = (host.columns() || []).map(function (c) { return c.key; }).filter(function (key) { return known.has(key); });
       paintNewView();
-      syncNewView();
     });
   }
 
@@ -276,7 +279,7 @@
   }
 
   function closeBackdrop(modalId, close) {
-    $(modalId).addEventListener('click', function (event) { if (event.target === event.currentTarget) close(); });
+    $(modalId).addEventListener('mousedown', function (event) { if (event.target === event.currentTarget) close(); });   // a press, as in modal.js: a release on the backdrop after selecting text in the card is not one
   }
 
   function wireDialogs() {

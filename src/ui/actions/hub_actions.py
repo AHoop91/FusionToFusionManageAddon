@@ -123,7 +123,7 @@ def register_hub_actions(bridge: MessageBridge, config: ConfigService) -> HubRol
     roles = HubRoles(bridge, config)
     bridge.register(ACTION, lambda payload: roles.get(bool(payload.get("refresh"))))
 
-    try:   # start the read now, while the add-in loads: by the time Preferences is opened the answer is usually there
+    try:   # start the read now, while the add-in loads: by the time Settings is opened the answer is usually there
         roles.get()
     except Exception:  # noqa: BLE001 - a head start, nothing more
         log.exception("Could not start reading the hub role")

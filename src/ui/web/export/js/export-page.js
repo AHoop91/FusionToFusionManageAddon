@@ -104,7 +104,7 @@
     if (destination === 'item') destination = preferred();
   }
 
-  /** The destination the format chosen starts on (set in Preferences, on the Export tab) when it can be used, else the first that can. */
+  /** The destination the format chosen starts on (set in Settings, on the Export tab) when it can be used, else the first that can. */
   function preferred() {
     const usable = context.destinations.filter(function (d) { return !d.reason && !d.checking; });
     const wanted = usable.filter(function (d) { return d.key === (context.defaults || {})[format]; })[0];

@@ -1,6 +1,6 @@
 # Workspace forms
 
-How a Fusion Manage workspace becomes a form in a panel, from the API read to the control on screen. The Python side works for any workspace id. The JavaScript side is the controls in `src/ui/web/shared/js/form-controls.js` (`ns.formControls`, shared) and the layout in `src/ui/web/products/js/products-page.js` (see [Reusing it](#reusing-it)).
+How a Fusion Manage workspace becomes a form in a panel, from the API read to the control on screen. The Python side works for any workspace id. The JavaScript side is the controls in `src/ui/web/shared/js/form-controls.js` (`ns.formControls`, shared) and the layout in `src/ui/web/products/js/product-form.js` (see [Reusing it](#reusing-it)).
 
 The exact keys of every answer mentioned here are in "What Fusion Manage answers" below.
 
@@ -9,7 +9,7 @@ The exact keys of every answer mentioned here are in "What Fusion Manage answers
 1. The page calls `ask('products_form', {})`. `ProductReads.form` in `src/ui/actions/product_actions.py` runs `WorkspaceFormService(client).form(workspace, automatic)` on a worker thread, and the page polls `products_status` for the answer.
 2. `WorkspaceFormService.form` (`src/fm/workspace_form.py`) reads two things at once: `GET /api/v3/workspaces/{id}/fields` and the sections (`SectionService.layouts(workspace_id, True)`, read fresh). It then reads the options of every fixed picklist the fields use (`_options`, four at a time) and calls `parse_form`.
 3. `parse_form` walks the sections in order. For each one it builds the field specs (`_FieldSpecs.spec`) and the matrices (`_matrix`). A section with nothing to fill in is left out, and a field that two sections name stays in the first.
-4. The page draws the answer with `paintForm`: a card per section, a line per field, a table per matrix.
+4. The page draws the answer with `paintForm` (`product-form.js`): a card per section, a line per field, a table per matrix.
 
 An edit of an existing product also calls `products_item` (`ProductService.read`, a `{field id: value}` map) and fills each control with `setFieldValue`.
 
@@ -51,7 +51,7 @@ A section is `{title, fields: [spec], matrices: [matrix], collapsed}`; `title` i
 
 ## Automatic fields
 
-`form(workspace_id, automatic)` takes a set of field ids the add-in fills in itself. `_automatic` is applied inside `_FieldSpecs.spec` and turns the spec of each into `kind: "auto"` with nothing required, no options and no validators. The page shows a disabled box with the description and never sends a value. The Assign Product panel passes the Primary Component field (`ProductReads._automatic`, from `cfg.component_field`). A field is only turned automatic if it first survives `_describe`, so a hidden or computed id in the set has no effect.
+`form(workspace_id, automatic)` takes a set of field ids the add-in fills in itself. `_automatic` is applied inside `_FieldSpecs.spec` and turns the spec of each into `kind: "auto"` with nothing required, no options and no validators. The page shows a disabled box with the description and never sends a value. The Product Portfolio window passes the Primary Component field (`ProductReads._automatic`, from `cfg.component_field`). A field is only turned automatic if it first survives `_describe`, so a hidden or computed id in the set has no effect.
 
 ## The Grid tab (`grid_form`)
 
@@ -74,7 +74,7 @@ A section is `{title, fields: [spec], matrices: [matrix], collapsed}`; `title` i
 
 ## The controls (`control(field)` in `shared/js/form-controls.js`)
 
-`ns.formControls.make({ask, failure, openLightbox, actions})` answers one form's worth of controls (a page makes one: `products-page.js` calls it `fc`). `ask(action, payload, done)` sends a request to Python, `failure(answer)` words a refusal, `openLightbox(src)` shows a picture large, and `actions` (optional) renames the two requests the controls make (`options`, default `products_options`; `picture`, default `products_picture`). What it gives back:
+`ns.formControls.make({ask, failure, openLightbox, actions})` answers one form's worth of controls (a page makes one: `products-page.js` calls it `fc`, and lends it to `product-form.js` and `assign.js`). `ask(action, payload, done)` sends a request to Python, `failure(answer)` words a refusal, `openLightbox(src)` shows a picture large, and `actions` (optional) renames the two requests the controls make (`options`, default `products_options`; `picture`, default `products_picture`). What it gives back:
 
 | Name | Use |
 | --- | --- |
@@ -106,7 +106,7 @@ The texts come from the existing `products.*` keys.
 
 A control with `max_length` is wrapped by `counted`, which sets `maxLength` and shows a count of characters used against the limit. Every picker is `ns.picker.make` (see [pickers.md](pickers.md)); do not write another.
 
-`paintForm` (still in `products-page.js`) marks required fields with a star in the label (`fieldLine`), and in a matrix cell with a tooltip. Textarea, radio, image and links lines align to the top. A `description` shows as an info icon beside the field. A section whose `collapsed` is true starts folded. The search box and "required only" tick above the form hide fields through `applyFormFilters`.
+`paintForm` (in `product-form.js`) marks required fields with a star in the label (`fieldLine`), and in a matrix cell with a tooltip. Textarea, radio, image and links lines align to the top. A `description` shows as an info icon beside the field. A section whose `collapsed` is true starts folded. The search box and "required only" tick above the form hide fields through `applyFormFilters`.
 
 Each field becomes a record (`makeRecord`): `{id, title, kind, required, validators, input, wrap, error, lookup}`. `formFields` holds them all, and `lookupField(id)` lets one validator see the value of another.
 
@@ -118,7 +118,7 @@ Checking and the live footer:
 
 ## The wizard Details step
 
-The Assign Product wizard asks for the columns of the Variants grid when a row is added. `loadVariantFields` asks `products_variant_form` once and keeps the specs in `variantSpecs`. `paintVariantFields` builds each line with the same `fieldLine`, `makeRecord` and `fillLine` as the form, so a column gets the same controls, star, counter and checks. Differences: `auto` and `info` fields are skipped, the lookup is `noOtherField` (a grid column has no other field to compare with), and the footer is replaced by `syncAssign`, which enables the Next button when every column passes `ns.validators.check` (or is blank and not required). `confirmAssign` sends the non-blank values as `row`.
+The Assign Product wizard (`assign.js`) asks for the columns of the Variants grid when a row is added. `loadVariantFields` asks `products_variant_form` once and keeps the specs in `variantSpecs`. `paintVariantFields` builds each line with the same `fieldLine`, `makeRecord` and `fillLine` as the form, so a column gets the same controls, star, counter and checks. Differences: `auto` and `info` fields are skipped, the lookup is `noOtherField` (a grid column has no other field to compare with), and the footer is replaced by `syncAssign`, which enables the Next button (Confirm, on the last step) when every column passes `ns.validators.check` (or is blank and not required). `confirmAssign` sends the non-blank values as `row`.
 
 ## What Fusion Manage answers
 
@@ -200,7 +200,7 @@ A new feature that needs a form for another workspace:
 
 1. In Python, subclass `PickerReads` as `ProductReads` does. Add a method that calls `self._start(token, lambda client: WorkspaceFormService(client).form(workspace_id, automatic))`, and register it with `bridge.register("<name>_form", reads.form)` in a `register_*_actions` function that `src/ui/actions/__init__.py` calls. Register `<name>_options` (inherited `PickerReads.options`) and `<name>_status` too, or the pickers and polling have nothing to ask. `automatic` is a set of field ids, empty if none.
 2. Write with `ProductService.create(workspace_id, values)` and `update(workspace_id, item_id, values)` in `src/publish/products.py`. They take the workspace id and `{field id: value}`, group values by section and turn a refusal into an `FmRefused`.
-3. In JavaScript, load `shared/js/picker.js`, `validators.js` and `form-controls.js` (in that order, after `dom.js` and `i18n.js`) and call `ns.formControls.make(...)`; do not copy `control`, `makeRecord`, `showState`, `readiness` or `valueOf`. `paintForm`, the matrix tables, the filters above the form and the checklist are still private to `products-page.js`; share them the same way when a second page needs them.
+3. In JavaScript, load `shared/js/picker.js`, `validators.js` and `form-controls.js` (in that order, after `dom.js` and `i18n.js`) and call `ns.formControls.make(...)`; do not copy `control`, `makeRecord`, `showState`, `readiness` or `valueOf`. `paintForm`, the matrix tables, the filters above the form and the checklist are still private to `product-form.js`; share them the same way when a second page needs them.
 
 The Items workspace's form is read the same way for the dialog of the structure viewer (`publish/js/item-panel.js`, the second user of `ns.formControls`; see [publish-item-flow.md](publish-item-flow.md)). The Publish page loads `picker.js`, `validators.js` and `form-controls.js` and the sheet `shared/css/form-controls.css` (the control styles moved there from `products-page.css`, which still lays the controls out for its own form; the dialog stacks every line, label over control). It makes `ns.formControls.make({ask, failure, openLightbox: no-op, actions: {options: 'search_options'}})`: the panel's `ask` polls `items_status` for `items_*` and `bought_*` requests and `search_status` for `search_options`. `search_options` is `PickerReads.options` (`search_actions.py`): it reads a picklist by its name (`/api/v3/lookups/{name}`), not by workspace, so it is not tied to the Portfolio or the Items workspace and serves the Items form's pickers as it does the Add Items picker's. The bridge keeps one listener for an action, and `add-items.js` already owns the `search_*` ones, so it asks `ns.pubItemPanel.claims` first and the panel takes the answers whose token it made. The panel needs no `picture` action: a picture field is taken out of the Items form by `without`. A matrix of the form is laid out row by row as stacked fields. A copied value is put in with `setFieldValue`; an option comes from Python as its link text, so the panel gives the control `{link}` as Fusion Manage holds it; a linked item has no title in `values`, so a picker shows its link until the answer carries one.
 

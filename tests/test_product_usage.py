@@ -84,8 +84,8 @@ class UsageTests(unittest.TestCase):
         client = Client([product(7, entry(PRIMARY, "PN-1 - Axle")), product(8, entry(PRIMARY, "PN-2 - Other"), entry(LINK, "PN-1 - Axle"), entry(LINK, "PN-1 - Axle"))])
         found = ProductService(client).usage("242", "pn-1", PRIMARY, LINK)
         page = lambda item: page_url("https://acme.autodeskplm360.net", "acme", "242", item)
-        self.assertEqual(found["primary"], [{"id": "7", "number": "", "name": "Product 7", "url": page("7"), "picture": "", "component": ""}])
-        self.assertEqual(found["variants"], [{"id": "8", "number": "", "name": "Product 8", "url": page("8"), "picture": "", "component": "", "rows": 2}])
+        self.assertEqual(found["primary"], [{"number": "", "name": "Product 7", "url": page("7"), "picture": ""}])
+        self.assertEqual(found["variants"], [{"number": "", "name": "Product 8", "url": page("8"), "picture": "", "rows": 2}])
         self.assertTrue(found["variants_checked"])
 
     def test_a_product_descriptor_is_given_as_a_number_and_a_name(self):
@@ -105,12 +105,6 @@ class UsageTests(unittest.TestCase):
         client.fields = [{"__self__": "/api/v3/workspaces/242/views/1/fields/PHOTO", "value": {"link": link}},
                          {"__self__": "/api/v3/workspaces/242/views/1/fields/OWNER", "value": {"link": "/api/v3/users/9"}}]
         self.assertEqual(ProductService(client).usage("242", "PN-1", PRIMARY, "")["primary"][0]["picture"], link)
-
-    def test_a_product_gives_the_link_of_its_primary_component(self):
-        client = Client([product(7, entry(PRIMARY, "PN-1"))])
-        link = "/api/v3/workspaces/57/items/15677"
-        client.fields = [{"__self__": "/api/v3/workspaces/242/views/1/fields/" + PRIMARY, "value": {"link": link, "title": "PN-1"}}]
-        self.assertEqual(ProductService(client).usage("242", "PN-1", PRIMARY, "")["primary"][0]["component"], link)
 
     def test_a_longer_number_is_not_the_design(self):
         found = ProductService(Client([product(7, entry(PRIMARY, "PN-10 - Axle"), entry(LINK, "PN-100"))])).usage("242", "PN-1", PRIMARY, LINK)

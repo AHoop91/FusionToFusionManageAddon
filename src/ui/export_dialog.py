@@ -4,7 +4,7 @@ The page (``web/export``) asks what is on offer (``export_context``), then says 
 out again at each call, since the open document can change while the window is open.
 What it reads from Fusion and Fusion Manage for the window, and the export itself, are ``ExportPanel`` (``export_panel.py``).
 
-A destination is off when it is not set up (the Items workspace not being configured in Preferences, or no connection), and also when the
+A destination is off when it is not set up (the Items workspace not being configured in Settings, or no connection), and also when the
 user may not attach files to its workspace. The permissions are read from Fusion Manage when the window opens, on a worker thread so
 Fusion is not held up, and the page is told the result (``export_access``); until then the destinations say they are being checked. They
 are read under one ``HubContext``, and again when the hub or the settings have changed since. When Fusion Manage does not accept the app at
@@ -200,7 +200,7 @@ class ExportDialog:
         return {"target": number, "name": name, "description": description, "problem": problem,
                 "formats": [describe(key) for key in formats_for(document)],
                 "destinations": destinations, "destination": usable[0] if usable else "",
-                "defaults": {key: exports.destination_of(key) for key in formats_for(document)}}   # set in Preferences ▸ Export
+                "defaults": {key: exports.destination_of(key) for key in formats_for(document)}}   # set in Settings ▸ Export
 
     def _start_access_check(self, setup: Dict[str, str], context: Optional[HubContext], warm: bool) -> None:
         """Drop permissions read under other settings than those now active, and start reading them when none are kept or being read. With

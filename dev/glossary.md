@@ -178,10 +178,11 @@ The pieces below are built but not yet shared, so a second page cannot call them
 
 | Piece | Where it is | Note |
 | --- | --- | --- |
-| Sections, the form layout, matrices, the filters above the form, the checklist | `products/js/products-page.js` | [workspace-forms.md](workspace-forms.md) |
+| Sections, the form layout, matrices, the filters above the form, the checklist | `products/js/product-form.js` (`ns.productForm.init(host)`) | [workspace-forms.md](workspace-forms.md) |
 | The table of rows, column widths, pictures, view selector | `products/js/products-page.js`, `products/js/product-views.js` | [tableaus.md](tableaus.md) |
 | Filters and columns panel | `products/js/filters.js` | [tableaus.md](tableaus.md) |
 | Drag to reorder a list | `products/js/sortable.js` | [tableaus.md](tableaus.md) |
+| The question asked when a design is assigned to a product (the cards, the steps, the columns of the Variants grid to fill in) | `products/js/assign.js` (`ns.assign.init(host)`) | [product-portfolio.md](product-portfolio.md) section 4 |
 | Show Fusion Manage's own markup safely | `item/js/safe-html.js` (`ns.safeHtml.render`, also used by the Products page) | |
 | The BOM tree (rows read, levels) and the data of a line | `publish/js/bom-tree.js`, `bom-model.js` (there is no table view: the structure viewer draws the lines; `pubUi.foldTools` in `ui.js` is its Collapse and Expand all) | [publish-item-flow.md](publish-item-flow.md) |
 | The structure of an MBOM: the tree, its edits (move, reorder, phantom and other assemblies, add, remove, quantity), undo and redo, and the EBOM and change comparisons | `publish/js/mbom-structure.js` (`ns.mbomStructure`) | |
@@ -208,6 +209,8 @@ Paths are under `tests/js/`.
 | --- | --- | --- |
 | Test a script that needs a page (the DOM, events, timers) | A `*.test.js` file in `dom/`; `new PageWindow(html).window` is a real window in headless Edge or Chrome, and `run(window, src)` loads a script into it. Run `node tests/js/browser/run.mjs [files]`; the Python suite runs it and skips when no browser is found. It uses Edge or Chrome; set `MFG_TEST_BROWSER` to the path of one when Edge ends at once ("the browser ended with code 0 before it was ready") | `browser/window.js`, `browser/run.mjs`, `browser/in-page.js`, `helpers.js` |
 | Test a script that needs no page (the Bill of Materials data) | A `*.test.js` file here; `dataWindow()` loads its scripts into a vm context, run by `node --test` | `helpers.js` |
+| Test the Product Portfolio page: the details of a product, the form of a product, the question asked when the open design is assigned, and Escape in the filters | `dom/products_page.test.js`: `openWindow(skip)` runs the scripts of the page against a recording bridge (`sent`, `handlers`), `openBrowse()` is the details screen on its own with a host that records its requests, `openList(beforeRows)` takes the page to its list (`reply(action, result)` answers the page and `asked(action)` is what it sent), `assignTo(info)` takes it to the question for a product that holds `info`, and `openFiltered()` is the list with the columns of its view answered | |
+| Check that a page loads every script of its folder, and that each id a script looks up is in the page (the Products page) | `tests/test_products_page_wiring.py` | |
 
 ## Keeping this glossary true
 

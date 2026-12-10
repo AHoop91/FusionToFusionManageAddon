@@ -8,8 +8,8 @@
  * Used, Associated Workflows, Change Log) are drawn by its own code, read when the tab is first opened. The Grid tab is this screen's own: the
  * rows of the product's Grid (``products_contents``), with a link on each that opens the design of its component in Fusion.
  *
- * The page lends what it shares (``host``: ``ask`` for a request to Python, ``failure``, ``open`` to open a component's design in Fusion,
- * ``openLightbox`` to show a picture large, and ``back`` to return to the list) and asks for a product with ``ns.browse.init(host).show(item)``.
+ * The page lends what it shares (``host``: ``ask`` for a request to Python, ``failure``, ``openLightbox`` to show a picture large, and ``back``
+ * to return to the list) and asks for a product with ``ns.browse.init(host).show(item)``.
  */
 (function (ns) {
   'use strict';
@@ -42,9 +42,11 @@
   let tab = 'item';  // the tab shown
   let view = null;   // the product as read (``products_view``), once it is
   let grid = null;   // its grid (``products_contents``), once it is
+  let gridFailure = null;   // the answer that said the grid could not be read: the Grid tab shows it, whether it came before the tabs were built or after
   let panes = {};    // tab key -> its pane
   let buttons = {};  // tab key -> its button
   let loaded = {};   // tab key -> true once a lazy tab has been asked for
+  const opening = [];   // the ``done`` of each design being opened, in the order Fusion answers them
 
   /** The header: the product's name, and under it where it is in its workflow (the state). */
   function paintHeader() {
@@ -62,28 +64,48 @@
     $('products-browse-open').hidden = !url;
   }
 
+  /** Open the design a component was published from, in Fusion: Python reads the design's id from the component's item
+   *  (``products_design_file``), then Fusion opens it (``products_open_file``, answered in ``init``). ``done`` is called when it is over, opened or
+   *  not: the button that asked shows it is under way until then. */
+  function openDesign(component, done) {
+    host.ask('products_design_file', { link: component }, function (answer) {
+      if (!answer.ok) {
+        ns.toast.show(t('products.browse_open_failed', { reason: host.failure(answer) }), { tone: 'error' });
+        done();
+        return;
+      }
+      opening.push(done);
+      bridge.send('products_open_file', { file: answer.result.file });
+    });
+  }
+
+  /** One column of the Grid tab as the table takes it: the grid's own title, a width (the last takes what is left), and, in the column that names
+   *  the component, a link that opens the item in Fusion Manage. A row holds a text only for the columns it has one in. */
+  function gridColumn(column, last) {
+    return {
+      key: column.id, title: column.title, width: last ? 0 : GRID_COLUMN_PX,
+      sort: function (row) { return (row.cells[column.id] || '').toLowerCase(); },
+      cell: function (td, row) {
+        const text = row.cells[column.id] || '';
+        td.title = text;
+        if (column.id === grid.link_column && row.url) td.appendChild(rowLink(row.title, function () { bridge.send('open_url', { url: row.url }); }));
+        else td.textContent = text;
+      },
+    };
+  }
+
   /** The Grid tab, drawn as the Attachments tab draws its files: columns of a width to drag, a heading to sort by and, when there are no rows,
    *  the columns with an icon and a line in the space under them (the table is ``ns.itemTree.sortableTable``, as the Attachments tab's is). The columns are the grid's, as Fusion Manage lays them out, after one of ours:
    *  Open Design, a link on each row that opens the design of its component in Fusion. The column that names the component is a link that
    *  opens the item in Fusion Manage, as a linked field is on the Item tab. */
   function paintGrid() {
     const pane = panes.grid;
-    if (!pane || !grid) return;
+    if (!pane) return;   // the tabs are not built yet: ``buildTabs`` paints the grid when they are
     const columns = [{
       key: '__open_design', title: '', width: GRID_OPEN_PX, resize: false,   // the column of buttons has no title, and nothing to sort or resize
-      cell: function (td, row) { if (row.link) td.appendChild(openButton(function (done) { host.open(row.link, done); })); },
-    }].concat(grid.columns.map(function (column, i) {
-      return {
-        key: column.id, title: column.title, width: i < grid.columns.length - 1 ? GRID_COLUMN_PX : 0,   // the last takes what is left
-        sort: function (row) { return (row.cells[column.id] || '').toLowerCase(); },
-        cell: function (td, row) {
-          td.title = row.cells[column.id] || '';
-          if (column.id === grid.link_column && row.url) td.appendChild(rowLink(row.title, function () { bridge.send('open_url', { url: row.url }); }));
-          else td.textContent = row.cells[column.id] || '';
-        },
-      };
-    }));
-    pane.className = 'view-scroll item-files item-grid';
+      cell: function (td, row) { if (row.link) td.appendChild(openButton(function (done) { openDesign(row.link, done); })); },
+    }].concat(grid.columns.map(function (column, i) { return gridColumn(column, i === grid.columns.length - 1); }));
+    pane.className = 'view-scroll';
     pane.replaceChildren();
     if (!grid.link_column) pane.appendChild(el('p', 'pu-muted', t('products.browse_no_column')));
     ns.itemTree.sortableTable(pane, {
@@ -96,8 +118,8 @@
 
   /** Make ``button`` run ``run(done)`` when pressed, and show it is under way (a turning ring, and not to be pressed again) until ``done`` is called. */
   function pressing(button, run) {
-    const label = button.textContent;
     button.addEventListener('click', function () {
+      const label = button.textContent;   // read when pressed: the text of a button of the page is set after this runs
       button.disabled = true;
       button.classList.add('busy');
       button.textContent = t('products.browse_opening');
@@ -151,11 +173,7 @@
   function buildTabs() {
     const strip = $('products-browse-tabs');
     const area = $('products-browse-panes');
-    strip.replaceChildren();
-    area.replaceChildren();
-    panes = {};
-    buttons = {};
-    loaded = {};
+    area.replaceChildren();   // the balls that stood for the product
     ORDER.filter(function (key) { return view.tabs[key]; }).forEach(function (key) {
       const button = el('button', 'item-tab');
       ns.itemTree.labelTab(button, view.tabs[key]);
@@ -175,7 +193,11 @@
       view.sections.forEach(function (section) { panes.item.appendChild(ns.itemSections.section(section, host.openLightbox, loadPicture)); });
       if (!view.sections.length) panes.item.appendChild(el('p', 'pu-muted', t('item.no_fields')));
     }
-    if (panes.grid) { if (grid) paintGrid(); else loading(panes.grid); }
+    if (panes.grid) {   // the grid if it came already, why it could not be read if that came, else the balls until one does
+      if (grid) paintGrid();
+      else if (gridFailure) failed(panes.grid, gridFailure);
+      else loading(panes.grid);
+    }
     const wanted = panes[tab] && !buttons[tab].disabled ? tab : ORDER.find(function (key) { return panes[key] && !buttons[key].disabled; });
     tab = '';
     if (wanted) select(wanted);
@@ -185,7 +207,7 @@
    *  could not be read (the field is then left empty). */
   function loadPicture(link, done) {
     host.ask('products_picture', { link: link }, function (answer) {
-      done(answer.ok && answer.result ? answer.result.image : '');
+      done(answer.ok ? answer.result.image : '');
     });
   }
 
@@ -200,6 +222,10 @@
     url = '';
     view = null;
     grid = null;
+    gridFailure = null;
+    panes = {};   // the tabs of the product before are gone from the page: nothing is to be drawn into them
+    buttons = {};
+    loaded = {};
     $('products-browse-title').textContent = '';
     $('products-browse-crumb-here').textContent = '';
     $('products-browse-status').replaceChildren();
@@ -226,7 +252,11 @@
     });
     host.ask('products_contents', { item: item }, function (answer) {
       if (mine !== seq) return;
-      if (!answer.ok) { if (panes.grid) failed(panes.grid, answer); return; }
+      if (!answer.ok) {
+        gridFailure = answer;   // kept for the tabs, when this came before the product did and they are not built yet
+        if (panes.grid) failed(panes.grid, answer);
+        return;
+      }
       grid = answer.result;
       $('products-browse-design').hidden = !(grid.primary && grid.primary.link);   // opens the Primary Component's design
       paintGrid();
@@ -237,9 +267,14 @@
   function init(lent) {
     host = lent;
     $('products-browse-crumb').addEventListener('click', function () { seq++; ns.itemTree.leave(); host.back(); });
-    pressing($('products-browse-design'), function (done) { host.open(grid.primary.link, done); });
-    $('products-browse-refresh').addEventListener('click', function () { if (current) show(current); });
-    $('products-browse-open').addEventListener('click', function () { if (url) bridge.send('open_url', { url: url }); });
+    pressing($('products-browse-design'), function (done) { openDesign(grid.primary.link, done); });
+    $('products-browse-refresh').addEventListener('click', function () { show(current); });
+    $('products-browse-open').addEventListener('click', function () { bridge.send('open_url', { url: url }); });
+    bridge.on('products_open_file', function (answer) {   // Fusion's own answer: only a failure is said
+      if (!answer.ok) ns.toast.show(t('products.browse_open_failed', { reason: answer.error }), { tone: 'error' });
+      const done = opening.shift();
+      if (done) done();
+    });
     return { show: show };
   }
 

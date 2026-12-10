@@ -1,29 +1,27 @@
-/* The Assign Product window, laid out as the list of a workspace is in Fusion Manage: flat and full width, with the way back and the view
+/* The Product Portfolio window, laid out as the list of a workspace is in Fusion Manage: flat and full width, with the way back and the view
    chosen in a bar over a grey-headed table.
 
-   Sections: the bar and its menus, the table and its footer, the form for a new product, the filter pop-ups and the view panel, the dialogs.
+   Sections: the bar and the screens before the list (where the open design is used, the details of a product), the table and its footer, the form for
+   a new product, the filter pop-ups and the view panel, the dialogs.
    Rules of equal weight depend on their order (a control's own class after `.form-input`, for one), so a section keeps to its place. */
 
 body { background: #f5f5f5; }
 .products { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
-/* ---- The bar ---------------------------------------------------------------------------------- */
+/* ---- The bar, and the screens before the list -------------------------------------------------- */
 
 .products-bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; min-height: 0; }
 .products-dropdown { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; }
 /* Where the open design is used, over the list: what it is a part of, and the way to assign it. */
 .products-usageview { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: auto; padding: 16px; background: var(--bg); }
 .products-usageview > * { width: 100%; max-width: 1100px; margin-left: auto; margin-right: auto; }
-.products-usageview[hidden] { display: none; }
-.products-usage[hidden] { display: none; }
 .products-usage { display: flex; align-items: center; gap: 16px; margin: 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
 .pu-body { display: flex; flex: 1 0 auto; flex-direction: column; margin-top: 12px; font-size: 13px; color: var(--text); overflow-wrap: anywhere; }
 .pu-body p { margin: 2px 0; }
-.pu-body .pu-bad, .products-browseview .pu-bad { color: var(--danger); }
+.pu-body .pu-bad, .pu-design-meta .pu-bad, .products-browseview .pu-bad { color: var(--danger); }
 .pu-body .pu-muted, .products-browseview .pu-muted { color: var(--muted); }
 .products-browseview { display: flex; flex: 1; flex-direction: column; min-height: 0; background: var(--bg); }
-.products-browseview[hidden] { display: none; }
 .pb-crumbs { display: flex; align-items: center; gap: 10px; padding: 16px var(--item-gutter) 0 calc(var(--item-gutter) + var(--item-inset)); background: var(--detail-bg); font-size: 14px; color: var(--text); }
 .pb-crumb { padding: 0; border: 0; background: none; font: inherit; color: var(--text); cursor: pointer; }
 .pb-crumb:hover { text-decoration: underline; }
@@ -59,16 +57,13 @@ body { background: #f5f5f5; }
 .pu-chip.loading { width: 64px; height: 18px; color: transparent; }
 .pu-skel-line { height: 12px; }
 .pu-card.skeleton { pointer-events: none; }
-.pu-card.skeleton .pu-thumb { background: none; }
 .pu-more { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 12px; font-size: 12px; }
 .pu-tabs { flex: none; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
 .pu-tabs .tab { flex: 0 0 auto; padding: 10px 18px; font-weight: 600; }
 .pu-skel-tab { height: 20px; margin: 10px 18px 12px 0; }
 /* The tabs, their panel and an empty panel grow to fill the space under the header card, so an empty panel's message is centred in it. */
 .pu-tabbed { display: flex; flex: 1 0 auto; flex-direction: column; }
-.pu-panel { flex: 1 0 auto; }
-.pu-panel:not([hidden]) { display: flex; flex-direction: column; }
-.pu-panel[hidden] { display: none; }
+.pu-panel { display: flex; flex: 1 0 auto; flex-direction: column; }
 .pu-panel .pu-cards { flex: none; }
 .pu-thumb svg, .pu-design-thumb svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .pu-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; flex: 1 0 120px; min-height: 120px; padding: 16px; border: 1px dashed var(--border); border-radius: 8px; font-size: 13px; text-align: center; color: var(--muted); }
@@ -76,9 +71,8 @@ body { background: #f5f5f5; }
 .pu-empty p { margin: 0; }
 .pu-empty.plain { border: 0; }
 .pu-menu { flex: none; align-self: flex-start; }
-.pu-menu .products-icon-btn { width: 28px; height: 28px; border-color: transparent; background: none; }
+.pu-menu .products-icon-btn { width: 28px; height: 28px; border-color: transparent; border-radius: 6px; background: none; }
 .pu-menu .products-icon-btn svg { fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: round; }
-.pu-menu .products-icon-btn { border-radius: 6px; }
 .pu-menu .products-icon-btn:hover, .pu-menu .products-icon-btn[aria-expanded="true"] { background: #e7eaed; }
 .pu-menu .products-menu { top: calc(100% + 6px); min-width: 200px; padding: 6px; border-color: #d5d9dd; border-radius: 8px; box-shadow: 0 12px 28px rgba(16, 24, 40, .16), 0 2px 6px rgba(16, 24, 40, .08); transform-origin: top right; animation: pu-menu-in .12s ease-out; }
 .pu-menu .products-menu-item { justify-content: flex-start; gap: 10px; padding: 8px 10px; border-radius: 6px; white-space: nowrap; }
@@ -105,7 +99,6 @@ body { background: #f5f5f5; }
 .products-add:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .products-add:disabled { opacity: .5; cursor: not-allowed; }
 .products-add:hover:disabled { background: #0696d7; }
-.products-add[hidden] { display: none; }
 
 /* The view in use: the shared picker, as a boxed button that opens the list (its menu opens leftwards, 13px, with rename and delete beside each view). */
 .pk-view { max-width: 360px; }
@@ -139,7 +132,6 @@ body { background: #f5f5f5; }
 /* ---- The pop-up lists: a floating card under the button ----------------------------------------- */
 
 .products-menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 20; min-width: 220px; max-width: 420px; max-height: 320px; margin: 0; padding: 4px; overflow-y: auto; list-style: none; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); box-shadow: 0 8px 24px rgba(16, 24, 40, .14); }
-.products-menu[hidden] { display: none; }
 .products-menu-end { left: auto; right: 0; }
 .products-menu-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 6px 10px; border: 0; border-radius: 2px; background: transparent; color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .products-menu-item:hover:not(:disabled), .products-menu-item:focus-visible { background: #eef7fd; outline: none; }
@@ -151,9 +143,7 @@ body { background: #f5f5f5; }
 /* The rows scroll inside their own box, so the bar and the footer stay where they are. */
 .products-table-wrap { position: relative; flex: 1; min-height: 140px; overflow: auto; border-top: 1px solid #b8b8b8; background: #fff; }
 .products-loading { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, .72); }
-.products-loading[hidden] { display: none; }
 .products-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
-.products-table:empty, .products-table thead:empty + tbody:empty { display: none; }
 .products-table th { position: sticky; top: 0; z-index: 1; height: 34px; min-width: 180px; padding: 0 16px; text-align: left; white-space: nowrap; font-size: 13px; font-weight: 400; color: #3d3d3d; background: #f1f2f3; border-bottom: 1px solid #d0d0d0; }
 .products-table th + th { border-left: 1px solid #e0e0e0; }
 .products-table td { height: 32px; max-width: 360px; padding: 0 16px; vertical-align: middle; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #3d4852; background: #fff; border-bottom: 1px solid #d9d9d9; }
@@ -179,7 +169,7 @@ body { background: #f5f5f5; }
 .products-table th.products-pick-th { min-width: 0; width: 48px; }
 .products-table td.products-pick-cell { width: 48px; min-width: 48px; padding: 0 14px; overflow: visible; }
 .products-pick { display: flex; align-items: center; gap: 12px; }
-.products-pick input { margin: 0; accent-color: var(--accent); cursor: pointer; }
+.products-pick input { margin: 0; cursor: pointer; }
 .products-pick input[type="radio"] { appearance: none; -webkit-appearance: none; flex: none; width: 20px; height: 20px; border: 2px solid #b4bcc4; border-radius: 50%; background: #fff center / 12px no-repeat; transition: background-color .12s ease, border-color .12s ease; }
 .products-pick input[type="radio"]:hover { border-color: var(--accent); }
 .products-pick input[type="radio"]:checked { border-color: var(--accent); background-color: var(--accent); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
@@ -195,7 +185,6 @@ body { background: #f5f5f5; }
 @keyframes products-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .products-thumb-skeleton, .im-skeleton, .item-image-skeleton, .pu-skel, .pu-thumb.loading, .pu-design-thumb.loading, .pu-title.loading, .pu-chip.loading { animation: none; } }
 .products-preview { position: fixed; z-index: 70; max-width: 360px; max-height: 360px; padding: 4px; background: #fff; border: 1px solid #d0d5db; border-radius: 6px; box-shadow: 0 8px 24px rgba(16, 24, 40, .22); pointer-events: none; }
-.products-preview[hidden] { display: none; }
 .products-lightbox { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(20, 24, 28, .78); cursor: zoom-out; }
 .products-lightbox-img { max-width: 100%; max-height: 100%; object-fit: contain; background: #fff; border-radius: 6px; box-shadow: 0 10px 40px rgba(0, 0, 0, .5); }
 
@@ -213,7 +202,6 @@ body { background: #f5f5f5; }
 .products-footer-info, .products-footer-pick { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .products-count { font-size: 13px; color: #4a4a4a; white-space: nowrap; }
 .products-pager { display: flex; align-items: center; gap: 4px; padding-left: 12px; border-left: 1px solid #d9d9d9; }
-.products-pager[hidden] { display: none; }
 .products-pager .products-icon-btn { width: 28px; height: 28px; }
 .products-pager .products-icon-btn svg { width: 14px; height: 14px; }
 .products-page { min-width: 52px; text-align: center; font-size: 11px; color: var(--muted); }
@@ -223,7 +211,6 @@ body { background: #f5f5f5; }
 /* As Fusion Manage lays out a new item: Save and Cancel at the top left, then a bar for each section with its place in the list, and a
    right-aligned label in front of each field. It takes the place of the list, under the same top bar. */
 .products-formview { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--bg); }
-.products-formview[hidden] { display: none; }
 
 .pf-bar { display: flex; align-items: center; gap: 10px; padding: 12px; background: var(--surface); border-bottom: 1px solid var(--border); }
 .pf-bar .btn { min-width: 96px; }
@@ -267,7 +254,6 @@ body { background: #f5f5f5; }
 .pf-footer-text { flex: 1; font-size: 13px; color: var(--text); }
 .pf-footer[data-state="ready"] .pf-footer-text { color: var(--ok); font-weight: 600; }
 .pf-sending { position: absolute; inset: 0; z-index: 20; display: flex; background: rgba(255, 255, 255, .78); }
-.pf-sending[hidden] { display: none; }
 
 /* ---- Filters: the funnel in a header and the pop-up under the column ---------------------------------- */
 
@@ -280,7 +266,6 @@ body { background: #f5f5f5; }
 
 .products-filter-pop { position: fixed; z-index: 40; width: 640px; max-width: 100vw; padding: 14px 16px 16px; background: #fff; border-radius: 0; box-shadow: 0 6px 16px rgba(0, 0, 0, .22); }
 .products-filter-pop.pfl-narrow { width: 440px; }
-.products-filter-pop[hidden] { display: none; }
 .pfl-body { display: flex; flex-direction: column; gap: 10px; }
 .pfl-row { display: flex; align-items: center; gap: 12px; }
 .pfl-row .form-input, .pfl-row .pk-dd .pk-btn { height: 34px; font-size: 14px; }
@@ -297,13 +282,11 @@ body { background: #f5f5f5; }
 .pfl-value { position: relative; flex: 1 1 auto; min-width: 0; }
 .pfl-value .form-input { width: 100%; padding-right: 32px; }
 .pfl-clear { position: absolute; top: 50%; right: 8px; transform: translateY(-50%); display: inline-flex; padding: 2px; border: 0; background: none; color: #3d4852; cursor: pointer; }
-.pfl-clear[hidden] { display: none; }
 .pfl-clear svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .pfl-remove { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 34px; margin: 0; padding: 0; border: 1px solid #e0443e; border-radius: 2px; background: #fff; color: #e0443e; cursor: pointer; }
 .pfl-remove:hover { background: #fdecea; }
 .pfl-remove svg { fill: currentColor; stroke: none; }
 .pfl-add { display: inline-flex; align-self: flex-start; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: #3f72a8; font: inherit; font-size: 14px; cursor: pointer; }
-.pfl-add[hidden] { display: none; }
 .pfl-add:hover { text-decoration: underline; }
 .pfl-add:disabled { opacity: .45; cursor: default; text-decoration: none; }
 .pfl-plus { font-size: 20px; line-height: 1; }
@@ -324,7 +307,6 @@ body { background: #f5f5f5; }
 /* ---- The panel of the view: filters and columns, hanging under the buttons that open it (filters.js places it) ---- */
 
 .products-view-panel { position: fixed; top: 52px; right: 8px; bottom: 8px; width: 340px; max-width: 100vw; z-index: 30; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; background: #fff; border: 1px solid #c9ced4; border-radius: 6px; box-shadow: 0 10px 28px rgba(16, 24, 40, .22); }
-.products-view-panel[hidden] { display: none; }
 .products-view-panel::before { content: ""; position: absolute; top: -6px; left: var(--caret, 24px); width: 10px; height: 10px; transform: rotate(45deg); background: #fff; border-top: 1px solid #c9ced4; border-left: 1px solid #c9ced4; }
 .pvp-head { display: flex; align-items: center; justify-content: space-between; }
 .pvp-tabs { display: flex; gap: 22px; }
@@ -334,7 +316,6 @@ body { background: #f5f5f5; }
 .pvp-tab:focus-visible { outline: 2px solid #0696d7; outline-offset: 2px; }
 .pvp-close { display: inline-flex; padding: 4px; border: 0; background: none; color: #6b7480; cursor: pointer; }
 .pvp-pane { display: flex; flex: 1 1 auto; flex-direction: column; gap: 10px; min-height: 0; }
-.pvp-pane[hidden] { display: none; }
 .pvp-foot { display: flex; justify-content: center; gap: 12px; padding-top: 2px; }
 .pvp-foot .btn { height: 30px; min-width: 72px; }
 
@@ -359,7 +340,6 @@ body { background: #f5f5f5; }
 
 /* The list of columns and fields to choose from. */
 .pvp-tree { position: absolute; z-index: 5; top: calc(100% + 2px); left: 0; right: 0; max-height: 50vh; overflow-y: auto; padding: 2px 0; background: #fff; border: 1px solid #d0d0d0; border-radius: 3px; box-shadow: 0 6px 16px rgba(0, 0, 0, .18); }
-.pvp-tree[hidden] { display: none; }
 .pvp-group, .pvp-field { display: flex; align-items: center; gap: 8px; width: 100%; margin: 0; padding: 5px 12px; border: 0; background: none; text-align: left; font: inherit; font-size: 13px; color: #2b333b; cursor: pointer; }
 .pvp-group { font-weight: 700; }
 .pvp-group svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
@@ -407,7 +387,6 @@ body { background: #f5f5f5; }
 /* ---- Dialogs ------------------------------------------------------------------------------------ */
 
 .pf-modal { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, .35); }
-.pf-modal[hidden] { display: none; }
 .pf-modal-card { display: flex; flex-direction: column; width: min(560px, 100%); max-height: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 12px 32px rgba(0, 0, 0, .25); }
 .pf-modal-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--border); }
 .pf-modal-head h2 { margin: 0; font-size: 15px; }
@@ -462,7 +441,6 @@ button.pf-check-item:hover { background: var(--bg); }
 .pf-newview-count:empty { display: none; }
 .pf-newview-link { margin-left: auto; padding: 2px 4px; border: 0; border-radius: 4px; background: none; font: inherit; font-size: 12px; color: var(--accent); cursor: pointer; }
 .pf-newview-link:hover { background: #e6f4fb; }
-.pf-newview-link[hidden] { display: none; }
 .pf-newview-search { flex: none; width: calc(100% - 16px); margin: 8px; height: 32px; }
 .pf-newview-list { flex: 1; min-height: 0; overflow: auto; padding: 4px 6px 8px; }
 .pf-newview-search + .pf-newview-list { padding-top: 0; }
@@ -482,7 +460,6 @@ button.pf-check-item:hover { background: var(--bg); }
 .pf-newview-icon:hover { background: #fde8e8; color: var(--danger); }
 .pf-newview-note { margin: 14px 10px; font-size: 12px; line-height: 1.5; color: var(--muted); }
 .pf-newview-error { flex: none; margin: 10px 0 0; color: var(--danger); overflow-wrap: anywhere; }
-.pf-newview-error[hidden] { display: none; }
 .pf-newview-foot { flex: none; margin: 14px -22px 0; padding: 14px 22px; border-top: 1px solid var(--border); background: #f7f8f9; border-radius: 0 0 8px 8px; }
 
 /* The assign wizard: choose, then review (for a new primary component) or fill in details (for a variant). Every step is the same size and its body scrolls. */
@@ -497,7 +474,6 @@ button.pf-check-item:hover { background: var(--bg); }
 .pfa-dialog[data-step="review"] .pfa-body { gap: 0; padding: 20px 32px; }
 .pfa-foot { display: flex; justify-content: space-between; gap: 8px; padding: 16px 32px; background: #fafbfc; border-top: 1px solid var(--border); border-radius: 0 0 8px 8px; }
 .pfa-foot-right { display: flex; gap: 10px; }
-.pfa-foot-right .btn[hidden] { display: none; }
 
 /* The stepper, in its own bar above the footer. */
 .pfa-stepbar { display: flex; justify-content: center; padding: 16px 20px; background: #fff; border-top: 1px solid var(--border); }
@@ -506,7 +482,6 @@ button.pf-check-item:hover { background: var(--bg); }
 .pfa-stepper li + li { flex: 1; }
 .pfa-stepper li + li::before { content: ""; flex: 1; min-width: 40px; height: 2px; margin: 0 14px; background: var(--border); border-radius: 1px; }
 .pfa-stepper li.done + li::before, .pfa-stepper li.current::before { background: var(--accent); }
-.pfa-stepper li:first-child::before { display: none; }
 .pfa-stepper li.current { color: var(--text); }
 .pfa-dot { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 26px; height: 26px; font-size: 12px; font-weight: 700; color: var(--muted); background: #fff; border: 2px solid var(--border); border-radius: 50%; }
 .pfa-stepper li.current .pfa-dot { color: #fff; background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 4px rgba(6, 150, 215, .15); }
@@ -515,7 +490,6 @@ button.pf-check-item:hover { background: var(--bg); }
 
 /* Step one: the two choices as cards. */
 .pfa-choices { display: grid; flex: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; width: 100%; }
-.pfa-choices[hidden] { display: none; }
 .pfa-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 30px 22px 26px; font-family: inherit; text-align: center; color: var(--text); background: #fff; border: 1px solid var(--border); border-radius: 12px; cursor: pointer; transition: border-color .15s, box-shadow .15s, background-color .15s; }
 .pfa-card:hover:not(:disabled) { border-color: #9ccbe6; box-shadow: 0 4px 14px rgba(6, 150, 215, .12); }
 .pfa-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -531,16 +505,12 @@ button.pf-check-item:hover { background: var(--bg); }
 
 /* A variant of a component that has revisions: the revision to update first. */
 .pfa-revisions { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; padding: 16px 18px; background: #fff8e6; border: 1px solid #f1d99a; border-radius: 10px; }
-.pfa-revisions[hidden] { display: none; }
 .pfa-revisions .pfa-note { margin: 0; }
 .pfa-rev { display: flex; align-items: center; gap: 12px; }
 .pfa-rev-name { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; }
 .pfa-rev-update { flex: none; }
 .pfa-badge { display: inline-block; padding: 1px 8px; font-size: 11px; font-weight: 600; line-height: 18px; color: #4a5560; background: #e9ecef; border-radius: 9px; white-space: nowrap; }
-.pfa-badge[hidden] { display: none; }
-.pfa-badge.ok { color: #1f6b2c; background: #dff2e1; }
 .pfa-badge.warn { color: #8a5a00; background: #fdeccd; }
-.pfa-badge.new { color: #0b6fb3; background: #dcedf9; }
 
 /* The panel of the other steps. */
 .pfa-panel { flex: none; min-width: 0; }
@@ -559,7 +529,6 @@ button.pf-check-item:hover { background: var(--bg); }
 .pfa-cmp-name { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .pfa-options-title { margin: 20px 0 12px; padding-top: 16px; font-size: 13px; font-weight: 700; border-top: 1px solid var(--border); }
 .pfa-keep { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 14px; font-weight: 600; line-height: 1.4; cursor: pointer; }
-.pfa-keep[hidden] { display: none; }
 .pfa-keep input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
 
 /* Details: the fields of the variant, two to a row. */

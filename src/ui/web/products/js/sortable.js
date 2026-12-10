@@ -11,6 +11,8 @@
   'use strict';
 
   const SCROLL_EDGE = 36;   // px from the top or bottom of the list at which dragging scrolls it
+  const SCROLL_STEP = 8;    // px the list scrolls in one tick
+  const SCROLL_TICK_MS = 16;
 
   // A drag is one object ``d``: {row, list, others (the other rows), index (the row's place), grip, startY, startScroll, edges, y, target,
   // scroller, onDrop}. ``target`` is the place the row takes among the others when it is let go.
@@ -29,8 +31,8 @@
 
   /** How far the list scrolls in one tick: up or down when the pointer is near an edge, else not at all. */
   function scrollStep(d) {
-    if (d.y < d.edges.top + SCROLL_EDGE) return -8;
-    if (d.y > d.edges.bottom - SCROLL_EDGE) return 8;
+    if (d.y < d.edges.top + SCROLL_EDGE) return -SCROLL_STEP;
+    if (d.y > d.edges.bottom - SCROLL_EDGE) return SCROLL_STEP;
     return 0;
   }
 
@@ -39,6 +41,12 @@
     if (!step) return;
     d.list.scrollTop += step;
     follow(d);
+  }
+
+  /** The grip went out of the page under the drag (the list was drawn again): it can no longer hear the pointer let go, so the drag ends here. */
+  function abandon(d) {
+    clearInterval(d.scroller);
+    d.list.classList.remove('sort-active');
   }
 
   /** Let the row go: stop listening, clear the marks, and tell ``onDrop`` if it landed somewhere else. */
@@ -81,7 +89,7 @@
     d.row.classList.add('sort-dragging');
     d.list.classList.add('sort-active');
     d.grip.setPointerCapture(event.pointerId);
-    d.scroller = setInterval(function () { scrollList(d); }, 16);
+    d.scroller = setInterval(function () { if (d.grip.isConnected) scrollList(d); else abandon(d); }, SCROLL_TICK_MS);
     const listeners = {
       move: function (e) { d.y = e.clientY; follow(d); },
       end: function (e) { finishDrag(d, listeners, e); }

@@ -23,13 +23,12 @@
   const DENIED_ICON = ['M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z', 'M5.6 5.6l12.8 12.8'];   // a circle with a bar across it
   const EMPTY_ICON =['M3 7l9-4 9 4-9 4-9-4z', 'M3 7v10l9 4 9-4V7', 'M12 11v10'];   // an empty box: the design is in no product
   const PICTURE_ICON = ['M3 5h18v14H3z', 'M3 15l5-5 4 4 3-3 6 6'];   // stands in for a picture there is not
-  const usagePictures = {};   // picture link -> data uri ('' when there is none)
+  const usagePictures = {};   // picture link -> data uri ('' when the product holds none); a picture that could not be read is not kept, so Refresh asks again
 
   let pictureWatcher = null;   // sees which thumbnails are on screen, so a picture is read only for a card that can be seen
 
   /** Call ``load`` once ``box`` is on screen in the usage view: a card below the fold, or on a tab that is not shown, is not read yet. */
   function whenSeen(box, load) {
-    if (!window.IntersectionObserver) { load(); return; }
     if (!pictureWatcher) {
       pictureWatcher = new IntersectionObserver(function (seen) {
         seen.forEach(function (entry) {
@@ -61,28 +60,12 @@
     box.classList.add('loading');
     whenSeen(box, function () {
       host.ask('products_picture', { link: link }, function (answer) {
-        usagePictures[link] = answer.ok ? answer.result.image : '';
-        put(usagePictures[link]);
+        if (!answer.ok) { put(''); box.title = host.failure(answer); return; }   // the icon, and why on pointing at it: a toast for each of the cards would be too many
+        usagePictures[link] = answer.result.image;
+        put(answer.result.image);
       });
     });
     return box;
-  }
-
-  /** Open the design a component was published from, in Fusion: Python reads the design's id from the component's item, then Fusion opens it
-   *  (``products_open_file``). Not offered on this page, where the design is open already; the browse screen uses it (``init`` hands it out).
-   *  ``done`` is called when it is over, opened or not: the button that asked shows it is under way until then. */
-  const opening = [];   // the ``done`` of each design being opened, in the order Fusion answers them
-
-  function openInFusion(component, done) {
-    host.ask('products_design_file', { link: component }, function (answer) {
-      if (!answer.ok) {
-        ns.toast.show(t('products.usage_open_failed', { reason: host.failure(answer) }), { tone: 'error' });
-        if (done) done();
-        return;
-      }
-      opening.push(done);
-      bridge.send('products_open_file', { file: answer.result.file });
-    });
   }
 
   /** The three dots of a card and the menu they open, the page's own ``menu``: ``entries`` is ``[{label, run}]``. */
@@ -197,29 +180,34 @@
     box.appendChild(strip);
     groups.forEach(function (g) { box.appendChild(g.panel); });
     const first = groups.findIndex(function (g) { return g.count > 0; });
-    select(usageTab >= 0 && usageTab < groups.length ? usageTab : Math.max(first, 0));
+    select(usageTab >= 0 && usageTab < groups.length ? usageTab : first);   // a group has cards: ``showUsageGroups`` is reached only when one does
     return box;
   }
 
   let designSeq = 0;   // numbers the reads of the design, so the answer to an earlier one is dropped
 
-  /** The head of the page: the open design's thumbnail, name, item number, revision and state. ``details`` is null while they are read (a
-   *  skeleton stands in), and blank when they could not be: the page then keeps its plain title and shows less. */
+  /** Empty the head of the page; ``loading`` leaves it as a skeleton (grey blocks) while the design is read. */
+  function resetDesign(loading) {
+    $('products-design-thumb').classList.toggle('loading', loading);
+    $('products-usage-title').classList.toggle('loading', loading);
+    $('products-design-thumb').textContent = '';
+    $('products-usage-title').textContent = '';
+    $('products-design-meta').textContent = '';
+  }
+
+  /** The head while the design is read: grey blocks for the thumbnail, the name and two chips. */
+  function showDesignLoading() {
+    resetDesign(true);
+    for (let n = 0; n < 2; n++) $('products-design-meta').appendChild(el('span', 'pu-chip loading', ''));
+  }
+
+  /** The head of the page: the open design's thumbnail, name, item number, revision and state. A design that is not saved has none of them: the
+   *  plain title stands then. */
   function showDesign(details) {
+    resetDesign(false);
     const thumb = $('products-design-thumb');
-    const title = $('products-usage-title');
     const meta = $('products-design-meta');
-    const loading = !details;
-    thumb.classList.toggle('loading', loading);
-    title.classList.toggle('loading', loading);
-    thumb.textContent = '';
-    meta.textContent = '';
-    if (loading) {
-      title.textContent = '';
-      for (let n = 0; n < 2; n++) meta.appendChild(el('span', 'pu-chip loading', ''));
-      return;
-    }
-    title.textContent = details.name || t('products.usage_title');
+    $('products-usage-title').textContent = details.name || t('products.usage_title');
     if (details.thumbnail_url) {
       const img = el('img', '');
       img.src = details.thumbnail_url;
@@ -234,12 +222,21 @@
     if (details.state) meta.appendChild(el('span', 'pu-chip state', details.state));
   }
 
-  /** The design's details, read for the head of the page. A failed read leaves the head plain: the cards below are what matters. */
+  /** The design could not be read: the plain title, and why where its number and chips would be. */
+  function showDesignFailed(answer) {
+    resetDesign(false);
+    $('products-usage-title').textContent = t('products.usage_title');
+    $('products-design-thumb').appendChild(ns.svg(PICTURE_ICON, 28));
+    $('products-design-meta').appendChild(el('span', 'pu-bad', t('products.usage_design_failed', { reason: host.failure(answer) })));
+  }
+
+  /** The design's details, read for the head of the page. */
   function loadDesign() {
     const mine = ++designSeq;
-    showDesign(null);
+    showDesignLoading();
     host.ask('products_design', {}, function (answer) {
-      if (mine === designSeq) showDesign(answer.ok ? answer.result : {});
+      if (mine !== designSeq) return;
+      if (answer.ok) showDesign(answer.result); else showDesignFailed(answer);
     });
   }
 
@@ -268,16 +265,32 @@
     $('products-usage-body').appendChild(el('p', className || '', text));
   }
 
-  /** Show what ``products_usage`` found: the products the design is the Primary Component or a variant of, or that it is in none. A check that
-   *  failed says so: it is never shown as "not used". */
-  function showUsage(result) {
+  /** Empty the body of the page for what is shown next, and give it back. */
+  function clearBody() {
     const body = $('products-usage-body');
     if (pictureWatcher) pictureWatcher.disconnect();   // the cards it watched are about to go
     host.forgetMenus(body);
     body.textContent = '';
-    $('products-usage').hidden = !!(result && result.denied);   // the head says what the design is: not when the user may not see the rest
-    if (!result) { body.appendChild(usageSkeleton()); return; }
-    if (result.error) { usageLine(t('products.usage_failed', { reason: result.error }), 'pu-bad'); return; }
+    return body;
+  }
+
+  /** The grey blocks that stand in for the cards while ``products_usage`` is read. */
+  function showUsageLoading() {
+    $('products-usage').hidden = false;
+    clearBody().appendChild(usageSkeleton());
+  }
+
+  /** A check that failed says so: it is never shown as "not used". */
+  function showUsageFailed(answer) {
+    $('products-usage').hidden = false;
+    clearBody();
+    usageLine(t('products.usage_failed', { reason: host.failure(answer) }), 'pu-bad');
+  }
+
+  /** Show what ``products_usage`` found: the products the design is the Primary Component or a variant of, or that it is in none. */
+  function showUsage(result) {
+    const body = clearBody();
+    $('products-usage').hidden = !!result.denied;   // the head says what the design is: not when the user may not see the rest
     if (result.denied) { body.appendChild(usageDenied(result.denied)); return; }
     if (result.unpublished) { usageLine(result.message, 'pu-muted'); return; }
     if (!result.primary.length && !result.variants.length) { body.appendChild(usageUnused(result)); return; }
@@ -312,25 +325,20 @@
   /** Check where the open design is used. Run when the page opens, from Refresh and after every assign. */
   function loadUsage() {
     const mine = ++usageSeq;
-    showUsage(null);
+    showUsageLoading();
     $('products-usage-recheck').disabled = true;
     loadDesign();
     host.ask('products_usage', {}, function (answer) {
       if (mine !== usageSeq) return;
       $('products-usage-recheck').disabled = false;
-      showUsage(answer.ok ? answer.result : { error: host.failure(answer) });
+      if (answer.ok) showUsage(answer.result); else showUsageFailed(answer);
     });
   }
 
-  /** Wire the screen to the page. Returns ``{load, openInFusion}``: ``load()`` checks where the design is used and shows the answer. */
+  /** Wire the screen to the page. Returns ``{load}``: ``load()`` checks where the design is used and shows the answer. */
   function init(lent) {
     host = lent;
-    bridge.on('products_open_file', function (answer) {   // Fusion's own answer: only a failure is said
-      if (!answer.ok) ns.toast.show(t('products.usage_open_failed', { reason: answer.error }), { tone: 'error' });
-      const done = opening.shift();
-      if (done) done();
-    });
-    return { load: loadUsage, openInFusion: openInFusion };
+    return { load: loadUsage };
   }
 
   ns.usage = { init: init };

@@ -25,6 +25,13 @@ class _Client:
         return answer
 
 
+class _Fresh(unittest.TestCase):
+    """A test that does not see what another left behind: the fields a workspace offers are kept per tenant and workspace, for every test."""
+
+    def setUp(self):
+        TableauService._meta.clear()
+
+
 FILTER_FIELDS = [{"field": {"__self__": "/api/v3/workspaces/242/views/0/fields/DESCRIPTOR", "title": "Item Descriptor"}},
                  {"field": {"__self__": "/api/v3/workspaces/242/views/1/fields/OWNER", "title": "Owner"}}]
 
@@ -39,9 +46,19 @@ class ViewsTests(unittest.TestCase):
                                           {"link": "/x/tableaus/5", "title": "Other"}]})
         self.assertEqual([v["name"] for v in found], ["My Default View (713)", "My Default View (714)", "Other"])
 
-    def test_an_answer_that_is_not_a_list_has_no_views(self):
-        self.assertEqual(parse_views("nope"), [])
-        self.assertEqual(parse_views(None), [])
+    def test_an_answer_that_is_not_the_list_of_views_is_an_error_and_not_no_views(self):
+        for answer in ("nope", None, [], [{"link": "/x/tableaus/5", "title": "A"}], {}, {"tableaus": "x"}):   # even a bare list: the answer is an object
+            with self.subTest(answer=answer), self.assertRaises(FmApiError):
+                parse_views(answer)
+
+    def test_a_valid_empty_list_is_no_views(self):
+        self.assertEqual(parse_views({"tableaus": []}), [])
+
+    def test_a_view_that_has_no_id_or_no_name_is_an_error(self):
+        for row in ({"title": "A"}, {"link": "/x/tableaus/", "title": "A"}, {"link": "/x/tableaus/abc", "title": "A"}, {"link": "/x/tableaus/\u0663", "title": "A"},
+                    {"link": "/x/tableaus/5"}, {"link": "/x/tableaus/5", "title": ""}, {"link": "/x/tableaus/5", "title": 7}, "text"):
+            with self.subTest(row=row), self.assertRaises(FmApiError):
+                parse_views({"tableaus": [row]})
 
 
 class TitlesTests(unittest.TestCase):
@@ -72,8 +89,13 @@ class RowsTests(unittest.TestCase):
     def test_an_answer_with_no_rows_is_an_empty_page(self):
         self.assertEqual(parse_rows(None), {"columns": [], "rows": [], "total": 0, "raw": 0})
 
+    def test_a_row_that_does_not_say_which_item_it_is_is_an_error(self):
+        for item in ({}, {"link": "/api/v3/workspaces/242/views/1"}, None):
+            with self.subTest(item=item), self.assertRaises(FmApiError):
+                parse_rows({"items": [{"item": item, "fields": [{"id": "NAME", "value": "Seat"}]}]})
 
-DEFINITION = {"columns": [
+
+DEFINITION = {"name": "My view", "columns": [
     {"field": {"__self__": "/api/v3/workspaces/242/views/1/fields/IMAGE", "title": "Image"}, "displayOrder": 1, "allowMultipleFilters": False,
      "applicableFilters": [{"link": "/api/v3/filter-types/22", "name": "Is Blank", "allowValue": False}]},
     {"field": {"__self__": "/api/v3/workspaces/242/views/0/fields/DESCRIPTOR", "title": "Item Descriptor"}, "displayOrder": 0, "allowMultipleFilters": True,
@@ -85,13 +107,27 @@ class ColumnsTests(unittest.TestCase):
         found = parse_columns(DEFINITION)
         self.assertEqual([c["id"] for c in found], ["DESCRIPTOR", "IMAGE"])
         self.assertEqual(found[0], {"id": "DESCRIPTOR", "key": "views/0/fields/DESCRIPTOR", "title": "Item Descriptor", "multiple": True,
-                                    "filters": [{"id": "/api/v3/filter-types/2", "name": "Contains", "takes_value": True, "kind": "STRING"}],
+                                    "filters": [{"id": "/api/v3/filter-types/2", "name": "Contains", "takes_value": True}],
                                     "applied": {"match": "ALL", "filters": []}})
         self.assertEqual((found[1]["multiple"], found[1]["filters"][0]["takes_value"]), (False, False))
 
-    def test_an_answer_with_no_columns_gives_none(self):
-        self.assertEqual(parse_columns({}), [])
-        self.assertEqual(parse_columns([]), [])
+    def test_a_view_with_no_columns_has_none(self):
+        self.assertEqual(parse_columns({"name": "Empty", "columns": []}), [])
+
+    @staticmethod
+    def _column(key, **extra):
+        return {"field": {"__self__": f"/api/v3/workspaces/242/views/0/fields/{key}", "title": key}, "displayOrder": 0, **extra}
+
+    def test_a_match_rule_the_view_names_is_kept_and_a_column_with_none_reads_as_all(self):
+        found = parse_columns({"name": "V", "columns": [self._column("A", appliedFilters={"matchRule": "ANY", "filters": []}), self._column("B"),
+                                                        self._column("C", appliedFilters={"matchRule": None, "filters": []}),
+                                                        self._column("D", appliedFilters={"matchRule": "", "filters": []})]})
+        self.assertEqual([c["applied"]["match"] for c in found], ["ANY", "ALL", "ALL", "ALL"])
+
+    def test_a_match_rule_that_is_neither_all_nor_any_is_an_error(self):
+        for rule in ("SOME", "any", 1, ["ALL"], 0, False, [], {}):   # a value that is not text is no rule, falsy or not
+            with self.subTest(rule=rule), self.assertRaises(FmApiError):
+                parse_columns({"name": "V", "columns": [self._column("A", appliedFilters={"matchRule": rule, "filters": []})]})
 
     def test_the_columns_of_a_view_are_asked_for_with_the_meta_type(self):
         client = _Client({(LIST + "/713", META): DEFINITION})
@@ -104,6 +140,22 @@ class ColumnsTests(unittest.TestCase):
         with self.assertRaises(FmApiError):
             TableauService(client).columns("242", "../x")
         self.assertEqual(client.asked, [])
+
+
+class DescriptionTests(_Fresh):
+    """A view is written back whole, so what is read of it must be a view: an answer that holds no name or columns is no description to write back."""
+    NOT_A_VIEW = (None, [], "text", {}, {"columns": []}, {"name": "x"}, {"name": 1, "columns": []}, {"name": "x", "columns": {}})
+
+    def test_a_description_that_is_not_a_view_is_an_error_and_is_never_written_back(self):
+        acts = (("rename", lambda s: s.rename_view("242", "713", "New")), ("filter", lambda s: s.save_view_filters("242", "713", [])),
+                ("columns", lambda s: s.columns("242", "713")))
+        for answer in self.NOT_A_VIEW:
+            for what, act in acts:
+                with self.subTest(answer=answer, what=what):
+                    client = _MakingClient({(LIST + "/713", META): answer, (LIST, META): []})
+                    with self.assertRaises(FmApiError):
+                        act(TableauService(client))
+                    self.assertFalse(getattr(client, "sent", []))
 
 
 class _Made:
@@ -135,7 +187,7 @@ OFFERED = [{"field": {"__self__": "/api/v3/workspaces/57/views/0/fields/DESCRIPT
             "allowMultipleFilters": False, "applicableFilters": []}]
 
 
-class CreateViewTests(unittest.TestCase):
+class CreateViewTests(_Fresh):
     def client(self, **kwargs):
         return _MakingClient({("/api/v3/workspaces/57/tableaus", META): OFFERED}, **kwargs)
 
@@ -165,12 +217,21 @@ class CreateViewTests(unittest.TestCase):
         self.assertEqual(len(client.sent[0][2]["columns"]), 1)
 
     def test_a_name_or_columns_that_cannot_be_used_send_nothing(self):
-        cases = (("  ", ("views/1/fields/OWNER",)), ("x" * (MAX_VIEW_NAME + 1), ("views/1/fields/OWNER",)), ("Mine", ()), ("Mine", ("views/9/fields/NOPE",)))
+        cases = (("  ", ("views/1/fields/OWNER",)), ("x" * (MAX_VIEW_NAME + 1), ("views/1/fields/OWNER",)), ("Mine", ()), ("Mine", ("views/9/fields/NOPE",)),
+                 ("Mine", (5,)))   # a column is a key, not made into one
         for name, columns in cases:
             with self.subTest(name=name[:5], columns=columns):
                 client = self.client()
                 with self.assertRaises(FmApiError):
                     self.create(client, name, columns)
+                self.assertFalse(getattr(client, "sent", []))
+
+    def test_a_name_that_is_not_text_is_refused_and_not_made_into_text(self):
+        for name in (5, None, ["Mine"]):
+            with self.subTest(name=name):
+                client = self.client()
+                with self.assertRaises(FmApiError):
+                    self.create(client, name)
                 self.assertFalse(getattr(client, "sent", []))
 
     def test_a_view_the_type_of_which_is_refused_is_an_error(self):
@@ -190,7 +251,7 @@ class CreateViewTests(unittest.TestCase):
             self.create(self.client(headers={}))
 
 
-class RenameViewTests(unittest.TestCase):
+class RenameViewTests(_Fresh):
     def client(self):
         import copy
         return _MakingClient({(LIST + "/713", META): copy.deepcopy({**DEFINITION, "name": "Old", "isDefault": False})})
@@ -210,6 +271,14 @@ class RenameViewTests(unittest.TestCase):
                     TableauService(client).rename_view("242", view, name)
                 self.assertFalse(getattr(client, "sent", []))
 
+    def test_a_name_that_is_not_text_sends_nothing(self):
+        for name in (5, None, ["New"]):
+            with self.subTest(name=name):
+                client = self.client()
+                with self.assertRaises(FmApiError):
+                    TableauService(client).rename_view("242", "713", name)
+                self.assertFalse(getattr(client, "sent", []))
+
 
 class DeleteViewTests(unittest.TestCase):
     def test_the_view_is_deleted_by_its_address(self):
@@ -219,33 +288,39 @@ class DeleteViewTests(unittest.TestCase):
 
     def test_a_view_that_is_not_a_number_is_not_deleted(self):
         client = _MakingClient({})
-        for view in ("", "../x", "7/43"):
+        for view in ("", "../x", "7/43", "\u0663"):   # the last is a digit of another script: not one in an address
             with self.subTest(view=view), self.assertRaises(FmApiError):
                 TableauService(client).delete_view("57", view)
         self.assertFalse(getattr(client, "sent", []))
 
 
-class SaveFiltersTests(unittest.TestCase):
+class SaveFiltersTests(_Fresh):
     CONTAINS = "/api/v3/filter-types/2"
+    IMAGE, DESCRIPTOR, OWNER = "views/1/fields/IMAGE", "views/0/fields/DESCRIPTOR", "views/1/fields/OWNER"   # a column is named by its key
 
     def client(self):
         import copy
         return _Client({(LIST + "/713", META): copy.deepcopy(DEFINITION), (LIST, META): []})
 
-    def save(self, client, column="DESCRIPTOR", match="ALL", filters=None):
+    def save(self, client, column=DESCRIPTOR, match="ALL", filters=None):
         change = {"column": column, "match": match, "filters": filters if filters is not None else [{"type": self.CONTAINS, "value": " Airport "}]}
         return TableauService(client).save_view_filters("242", "713", [change])
 
     def test_the_filters_of_one_column_are_put_into_the_view_and_the_view_saved_whole(self):
         client = self.client()
-        self.save(client, match="any")
+        self.save(client, match="ANY")
         method, path, body = client.sent[0]
         self.assertEqual((method, path), ("PUT", LIST + "/713"))
         self.assertEqual(body["columns"][1]["appliedFilters"], {"matchRule": "ANY", "filters": [{"type": self.CONTAINS, "value": "Airport"}]})
         self.assertNotIn("appliedFilters", body["columns"][0])   # the other column is as it was
         self.assertEqual(len(body["columns"]), 2)
 
-    IMAGE, DESCRIPTOR, OWNER = "views/1/fields/IMAGE", "views/0/fields/DESCRIPTOR", "views/1/fields/OWNER"
+    def test_a_view_with_a_match_rule_that_cannot_be_read_is_not_saved_over(self):
+        client = self.client()
+        client.answers[(LIST + "/713", META)]["columns"][0]["appliedFilters"] = {"matchRule": "SOME", "filters": []}   # on a column the save does not touch
+        with self.assertRaises(FmApiError):
+            self.save(client)
+        self.assertFalse(getattr(client, "sent", []), "an error says nothing was saved")
 
     def arrange(self, client, columns):
         return TableauService(client).save_view_filters("242", "713", [], columns)
@@ -259,7 +334,6 @@ class SaveFiltersTests(unittest.TestCase):
 
     def test_a_column_left_out_goes_and_one_the_workspace_offers_joins(self):
         client = self.client()
-        client.tenant = "arranging"   # what a workspace offers is kept per tenant: not the one the other tests ask about
         client.answers[(LIST, META)] = [{"field": {"__self__": "/api/v3/workspaces/242/views/1/fields/OWNER", "title": "Owner"}, "applicableFilters": []}]
         self.arrange(client, [self.OWNER, self.DESCRIPTOR])
         self.assertEqual([c["field"]["title"] for c in client.sent[0][2]["columns"]], ["Owner", "Item Descriptor"])
@@ -301,11 +375,11 @@ class SaveFiltersTests(unittest.TestCase):
     def test_a_column_that_takes_one_filter_is_refused_two(self):
         client = self.client()
         with self.assertRaises(FmApiError):
-            self.save(client, column="IMAGE", filters=[{"type": "/api/v3/filter-types/22"}, {"type": "/api/v3/filter-types/22"}])
+            self.save(client, column=self.IMAGE, filters=[{"type": "/api/v3/filter-types/22"}, {"type": "/api/v3/filter-types/22"}])
 
     def test_a_filter_that_takes_no_value_is_saved_without_one(self):
         client = self.client()
-        self.save(client, column="IMAGE", filters=[{"type": "/api/v3/filter-types/22", "value": "ignored"}])
+        self.save(client, column=self.IMAGE, filters=[{"type": "/api/v3/filter-types/22", "value": "ignored"}])
         self.assertEqual(client.sent[0][2]["columns"][0]["appliedFilters"]["filters"], [{"type": "/api/v3/filter-types/22"}])
 
     def test_a_field_the_view_does_not_show_joins_it_as_the_last_column(self):
@@ -329,17 +403,51 @@ class SaveFiltersTests(unittest.TestCase):
     def test_several_columns_are_saved_in_one_put_or_none_at_all(self):
         client = self.client()
         TableauService(client).save_view_filters("242", "713", [
-            {"column": "DESCRIPTOR", "match": "ALL", "filters": [{"type": self.CONTAINS, "value": "a"}]},
-            {"column": "IMAGE", "match": "ALL", "filters": [{"type": "/api/v3/filter-types/22"}]}])
+            {"column": self.DESCRIPTOR, "match": "ALL", "filters": [{"type": self.CONTAINS, "value": "a"}]},
+            {"column": self.IMAGE, "match": "ALL", "filters": [{"type": "/api/v3/filter-types/22"}]}])
         self.assertEqual(len(client.sent), 1)
         self.assertIn("appliedFilters", client.sent[0][2]["columns"][0])
         self.assertIn("appliedFilters", client.sent[0][2]["columns"][1])
         client = self.client()
         with self.assertRaises(FmApiError):
             TableauService(client).save_view_filters("242", "713", [
-                {"column": "DESCRIPTOR", "match": "ALL", "filters": [{"type": self.CONTAINS, "value": "a"}]},
+                {"column": self.DESCRIPTOR, "match": "ALL", "filters": [{"type": self.CONTAINS, "value": "a"}]},
                 {"column": "NOPE", "match": "ALL", "filters": []}])
         self.assertFalse(getattr(client, "sent", []))
+
+    def test_a_change_that_is_not_as_the_page_sends_it_is_refused_and_nothing_is_saved(self):
+        good = {"type": self.CONTAINS, "value": "x"}
+        cases = {
+            "a change that is not an object": ["junk"],
+            "a filter that is not an object": [{"column": self.DESCRIPTOR, "match": "ALL", "filters": ["junk"]}],
+            "filters that are not a list": [{"column": self.DESCRIPTOR, "match": "ALL", "filters": good}],
+            "a match rule in lower case": [{"column": self.DESCRIPTOR, "match": "any", "filters": [good]}],
+            "no match rule": [{"column": self.DESCRIPTOR, "filters": [good]}],
+            "a column named by its bare id": [{"column": "DESCRIPTOR", "match": "ALL", "filters": [good]}],
+            "no column": [{"match": "ALL", "filters": [good]}],
+            "a value too long to keep whole": [{"column": self.DESCRIPTOR, "match": "ALL", "filters": [{"type": self.CONTAINS, "value": "x" * 501}]}],
+            "a value that is not text": [{"column": self.DESCRIPTOR, "match": "ALL", "filters": [{"type": self.CONTAINS, "value": 5}]}],
+            "a filter type that is not text": [{"column": self.DESCRIPTOR, "match": "ALL", "filters": [{"type": ["x"], "value": "x"}]}],
+        }
+        for what, changes in cases.items():
+            with self.subTest(what):
+                client = self.client()
+                with self.assertRaises(FmApiError):
+                    TableauService(client).save_view_filters("242", "713", changes)
+                self.assertFalse(getattr(client, "sent", []))
+
+    def test_a_value_of_the_longest_length_is_kept_whole(self):
+        client = self.client()
+        self.save(client, filters=[{"type": self.CONTAINS, "value": "x" * 500}])
+        self.assertEqual(len(client.sent[0][2]["columns"][1]["appliedFilters"]["filters"][0]["value"]), 500)
+
+    def test_columns_to_show_that_are_not_keys_are_refused(self):
+        for columns in ([self.IMAGE, 5], [self.IMAGE, None]):
+            with self.subTest(columns=columns):
+                client = self.client()
+                with self.assertRaises(FmApiError):
+                    self.arrange(client, columns)
+                self.assertFalse(getattr(client, "sent", []))
 
     def test_an_unknown_column_or_match_rule_or_view_is_refused(self):
         for kwargs in ({"column": "NOPE"}, {"match": "SOME"}):
@@ -349,52 +457,61 @@ class SaveFiltersTests(unittest.TestCase):
             TableauService(self.client()).save_view_filters("242", "../x", [])
 
 
-class ServiceTests(unittest.TestCase):
-    def setUp(self):
-        TableauService._meta.clear()
-
-    def test_the_views_are_read_and_the_field_titles_asked_for(self):
-        client = _Client({LIST: [{"link": "/x/tableaus/5", "title": "A"}], (LIST, META): FILTER_FIELDS})
+class ServiceTests(_Fresh):
+    def test_the_views_are_read_and_nothing_else_is(self):
+        client = _Client({LIST: {"tableaus": [{"link": "/x/tableaus/5", "title": "A"}]}})
         self.assertEqual(TableauService(client).views("242"), {"views": [{"id": "5", "name": "A"}]})
-        self.assertEqual(client.asked[1], (LIST, META))
+        self.assertEqual(client.asked, [(LIST, "application/json")])   # the titles of the fields are asked for by the rows, once, and kept
 
-    def test_field_titles_that_cannot_be_read_fail_the_views_and_the_rows(self):
-        client = _Client({LIST: [{"link": "/x/tableaus/5", "title": "A"}], (LIST, META): FmApiError("no", 406),
-                          LIST + "/5": {}, LIST + "/5?page=1&size=50": {"items": []}})
+    def test_field_titles_that_cannot_be_read_fail_the_rows_and_not_the_views(self):
+        client = _Client({LIST: {"tableaus": [{"link": "/x/tableaus/5", "title": "A"}]}, (LIST, META): FmApiError("no", 406),
+                          LIST + "/5?page=1&size=50": {"items": []}})
         service = TableauService(client)
-        with self.assertRaises(FmApiError):
-            service.views("242")
+        self.assertEqual(service.views("242"), {"views": [{"id": "5", "name": "A"}]})
         with self.assertRaises(FmApiError):
             service.rows("242", "5", 1, 50)
 
+    def test_fields_that_are_not_a_list_are_an_error_and_are_not_kept(self):
+        client = _Client({(LIST, META): {"fields": []}, LIST + "/5?page=1&size=50": {"items": []}})
+        service = TableauService(client)
+        for call in (lambda: service.available("242"), lambda: service.rows("242", "5", 1, 50)):
+            with self.assertRaises(FmApiError):
+                call()
+        client.answers[(LIST, META)] = FILTER_FIELDS   # a good answer, later, is read: the bad one was not kept
+        self.assertEqual(len(service.available("242")["fields"]), 2)
+
     def test_a_page_of_a_view_is_asked_for_by_page_and_size_with_the_columns_titled(self):
-        client = _Client({LIST + "/581": {}, LIST + "/581?page=2&size=50": {"items": [{"item": {"link": "/i/items/1"}, "fields": [{"id": "OWNER", "value": "Ann"}]}]},
+        client = _Client({LIST + "/581?page=2&size=50": {"items": [{"item": {"link": "/i/items/1"}, "fields": [{"id": "OWNER", "value": "Ann"}]}]},
                           (LIST, META): FILTER_FIELDS})
         found = TableauService(client).rows("242", "581", 2, 50)
-        self.assertEqual((found["page"], found["size"]), (2, 50))
         self.assertEqual(found["columns"], [{"id": "OWNER", "title": "Owner", "kind": "text"}])
+        self.assertEqual(found["rows"][0]["id"], "1")
 
     def test_the_field_titles_are_read_once_for_the_pages_of_a_view(self):
-        client = _Client({LIST + "/581": {}, LIST + "/581?page=1&size=50": {}, LIST + "/581?page=2&size=50": {}, (LIST, META): FILTER_FIELDS})
+        client = _Client({LIST + "/581?page=1&size=50": {}, LIST + "/581?page=2&size=50": {}, (LIST, META): FILTER_FIELDS})
         service = TableauService(client)
         service.rows("242", "581", 1, 50)
         service.rows("242", "581", 2, 50)
         self.assertEqual(sum(1 for _, accept in client.asked if accept == META), 1)
 
-    def test_the_page_and_the_size_are_kept_in_range(self):
-        client = _Client({LIST + "/581": {}, LIST + "/581?page=1&size=200": {}, (LIST, META): []})
-        found = TableauService(client).rows("242", "581", -4, 99999)
-        self.assertEqual((found["page"], found["size"]), (1, 200))
+    def test_a_page_or_a_size_out_of_range_is_refused_and_nothing_is_asked_for(self):
+        for page, size in ((0, 50), (-4, 50), (1, 0), (1, 201), ("1", 50), (1, "50"), (None, 50), (1, None)):
+            with self.subTest(page=page, size=size):
+                client = _Client({})
+                with self.assertRaises(FmApiError):
+                    TableauService(client).rows("242", "581", page, size)
+                self.assertEqual(client.asked, [])
+
+    def test_the_largest_page_size_is_allowed(self):
+        client = _Client({LIST + "/581?page=1&size=200": {}, (LIST, META): []})
+        self.assertEqual(TableauService(client).rows("242", "581", 1, 200)["raw"], 0)
 
     def test_a_view_that_is_not_a_number_is_not_asked_for(self):
         client = _Client({})
-        with self.assertRaises(FmApiError):
-            TableauService(client).rows("242", "../x", 1, 50)
+        for view in ("../x", "\u0663"):
+            with self.subTest(view=view), self.assertRaises(FmApiError):
+                TableauService(client).rows("242", view, 1, 50)
         self.assertEqual(client.asked, [])
-
-
-if __name__ == "__main__":
-    unittest.main()
 
 
 class PictureAndMarkupTests(unittest.TestCase):
@@ -418,9 +535,14 @@ class PictureAndMarkupTests(unittest.TestCase):
         found = TableauService(client).image("242", "9", "IMAGE", "1283")
         self.assertEqual(found, {"image": "data:image/png;base64,UE5H"})
         self.assertEqual(asked, ["/api/v2/workspaces/242/items/9/field-values/IMAGE/image/1283"])
-        with self.assertRaises(FmApiError):
-            TableauService(client).image("242", "9", "IMAGE", "../x")
+        for number in ("../x", "\u0663"):   # not a number: the second is a digit of another script
+            with self.subTest(number=number), self.assertRaises(FmApiError):
+                TableauService(client).image("242", "9", "IMAGE", number)
 
     def test_a_picture_without_a_number_is_an_error(self):
         with self.assertRaises(FmApiError):
             TableauService(_Client({})).image("242", "9", "IMAGE", "")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -27,7 +27,7 @@ class ConnectionSettings:
     """Everything needed to sign in to and address Fusion Manage."""
 
     client_id: str = ""
-    tenant: str = ""   # found from a linked item by the Preferences panel, or typed
+    tenant: str = ""   # found from a linked item by the Settings panel, or typed
     callback_port: int = DEFAULT_CALLBACK_PORT
     scopes: List[str] = field(default_factory=lambda: list(DEFAULT_SCOPES))
 

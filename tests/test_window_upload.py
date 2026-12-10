@@ -241,7 +241,7 @@ class FindItemTests(unittest.TestCase):
         return self.upload._find_item(self.module.Subject("PN-1", "Gear"), REF, context or CONTEXT)
 
     def test_an_items_workspace_that_is_not_set_up_says_so(self):
-        with self.assertRaisesRegex(ValueError, "not set.*Complete it in Preferences"):
+        with self.assertRaisesRegex(ValueError, "not set.*Complete it in Settings"):
             self._find(capture(config_of(workspace="")))
 
     def test_no_item_made_from_the_part_is_said(self):
@@ -318,7 +318,7 @@ class FindItemTests(unittest.TestCase):
         self.records.assert_not_called()
 
     def test_the_item_the_table_chose_is_refused_when_the_items_workspace_is_not_set_up(self):
-        with self.assertRaisesRegex(ValueError, "not set.*Complete it in Preferences"):
+        with self.assertRaisesRegex(ValueError, "not set.*Complete it in Settings"):
             self.upload._find(self.module._Goal("item", REF, "10"), self.module.Subject("PN-1", "Gear", REF), capture(config_of(workspace="")))
 
     def test_a_part_with_no_reference_cannot_be_looked_for(self):

@@ -1,12 +1,13 @@
 /**
- * The filters of the view shown on the Assign Product window, in two separate pieces:
+ * The filters and the columns of the view shown in the Product Portfolio window, in three pieces:
  *
  * - the pop-up under a column: the funnel in a column's header opens it to filter that one column;
- * - the panel down the right-hand side (the funnel at the top right): a card for each field that has filters, and a search box listing every field
- *   the workspace's views can be filtered by (``products_fields``), by section.
+ * - the Filters tab of the panel down the right-hand side (the funnel at the top right): a card for each field that has filters, and a search box
+ *   listing every field the workspace's views can be filtered by (``products_fields``), by section;
+ * - the Columns tab of the same panel (the Columns button): the columns the view shows, in order, and the fields it could show.
  *
- * Save, in either, hands the fields that changed to the page (``host.apply``), which writes them into the view (a view is shared, so Save says so)
- * in one go.
+ * Save, in either, hands what changed to the page (``host.apply``), which writes it into the view (a view is shared, so Save says so) in one go.
+ * The panel holds the state of the one view that was shown when it opened: the page puts it away (``close``) when another view is read.
  * Layer: UI.
  */
 (function (ns) {
@@ -17,8 +18,12 @@
   const t = ns.i18n.t;
 
   const FUNNEL = 'M3 4.5C3 3.7 7 3 12 3s9 .7 9 1.5L14 12v7l-4 2v-8z';
+  const MAX_FILTER_VALUE = 500;   // the longest value of a filter that Python keeps (``MAX_FILTER_VALUE`` in tableaus.py)
 
   let host = null;           // what the page lends: see ``init``
+
+  /** A line of filter with nothing chosen yet. */
+  function blankRow() { return { type: '', value: '' }; }
 
   /** A copy of the filters a field holds, as the lines to edit. */
   function rowsOf(applied) {
@@ -89,7 +94,7 @@
       const box = el('span', 'pfl-value');
       const value = el('input', 'form-input');
       value.type = 'text';
-      value.maxLength = 500;
+      value.maxLength = MAX_FILTER_VALUE;
       value.value = row.value;
       value.placeholder = t('products.filter_value');
       value.setAttribute('aria-label', t('products.filter_value'));
@@ -173,7 +178,7 @@
   /** Put the pop-up under the column being filtered, from its left edge, and in the window. */
   function placeFilter() {
     const pop = $('products-filter-pop');
-    const header = (filterAnchor.closest('th') || filterAnchor).getBoundingClientRect();
+    const header = filterAnchor.closest('th').getBoundingClientRect();
     pop.style.top = header.bottom + 'px';
     pop.style.left = Math.max(0, Math.min(header.left, window.innerWidth - pop.offsetWidth)) + 'px';
   }
@@ -186,7 +191,7 @@
     filterRows = rowsOf(column.applied);
     filterMatch = column.applied.match;
     filterOriginal = entryOf(filterMatch, filterRows);
-    if (!filterRows.length) filterRows.push({ type: '', value: '' });
+    if (!filterRows.length) filterRows.push(blankRow());
     paintFilter();
     const pop = $('products-filter-pop');
     pop.hidden = false;
@@ -269,13 +274,13 @@
   }
 
   /** Read every field of the workspace once (when the view's columns come in, so it is usually there before the panel is opened). If they
-   *  cannot be read the panel offers the view's own columns. */
+   *  cannot be read the reason is shown and the panel, when it is open, is put away: opening it again reads them again. */
   function loadFields() {
     if (fields || fieldsLoading) return;
     fieldsLoading = true;
     host.ask('products_fields', {}, function (answer) {
       fieldsLoading = false;
-      if (!answer.ok) return host.fail(answer);
+      if (!answer.ok) { closePanel(); return host.fail(answer); }
       setFields(answer.result.fields);
       if (!panelState) return;
       paintPanel();
@@ -337,7 +342,7 @@
         item.disabled = !!panelState[f.key];
         if (panelState[f.key]) item.appendChild(funnelMark());
         item.addEventListener('click', function () {
-          panelState[f.key] = { match: 'ALL', rows: [{ type: '', value: '' }] };
+          panelState[f.key] = { match: 'ALL', rows: [blankRow()] };
           if (colState.indexOf(f.key) < 0) colState.push(f.key);   // a field that is filtered is shown (untick Show column to hide it)
           $('products-view-pick').value = '';
           closeTree();
@@ -407,7 +412,7 @@
     add.appendChild(document.createTextNode(' ' + t('products.add_filter')));
     add.disabled = !f.multiple;   // a field that takes one filter shows it, but cannot add another
     if (add.disabled) add.title = t('products.filter_one_only');
-    add.addEventListener('click', function () { s.rows.push({ type: '', value: '' }); paintPanel(); });
+    add.addEventListener('click', function () { s.rows.push(blankRow()); paintPanel(); });
     card.appendChild(add);
     return card;
   }
@@ -427,22 +432,20 @@
 
   // The columns of the view
 
-  function viewColumns() { return host.definition() || []; }
+  function viewColumns() { return host.definition(); }
 
   function colsChanged() { return JSON.stringify(colState) !== JSON.stringify(colBase); }
 
   /** What a column is called: the workspace's own title for it, else the view's. */
   function colTitle(key) {
     if (fieldByKey[key]) return fieldByKey[key].title;
-    const own = viewColumns().filter(function (c) { return c.key === key; })[0];
-    return own ? own.title : key;
+    return viewColumns().find(function (c) { return c.key === key; }).title;
   }
 
   function moveColumn(from, to) {
     colState.splice(to, 0, colState.splice(from, 1)[0]);
     paintColumns();
-    const row = $('products-cols-shown').querySelectorAll('.pvp-col-row')[to];
-    if (row) row.focus();
+    $('products-cols-shown').querySelectorAll('.pvp-col-row')[to].focus();
   }
 
   /** The columns shown, each with a grip to drag it by and a tick that hides it (a view keeps at least one). */
@@ -457,7 +460,7 @@
       const grip = el('span', 'pvp-col-grip');
       grip.appendChild(ns.svg(ns.sortable.GRIP, 16));
       grip.addEventListener('pointerdown', function (event) {
-        ns.sortable.start(event, { row: row, list: list, rowSelector: '.pvp-col-row', onDrop: function (from, to) { moveColumn(from, to); } });
+        ns.sortable.start(event, { row: row, list: list, rowSelector: '.pvp-col-row', onDrop: moveColumn });
       });
       row.appendChild(grip);
       const tick = el('input');
@@ -472,7 +475,8 @@
       if (panelState[key]) {   // a column with a filter on it: a green funnel that opens the Filters tab
         const funnel = el('button', 'pvp-col-funnel');
         funnel.type = 'button';
-        funnel.title = funnel.ariaLabel = t('products.view_filters');
+        funnel.title = t('products.view_filters');
+        funnel.setAttribute('aria-label', funnel.title);
         funnel.appendChild(ns.svg([FUNNEL], 14));
         funnel.addEventListener('click', function () { setTab('filters'); });
         row.appendChild(funnel);
@@ -561,7 +565,7 @@
     $('products-view-pick').value = '';
     $('products-cols-search').value = '';
     $('products-view-panel').hidden = false;
-    setTab(name || 'filters');
+    setTab(name);
     loadFields();
   }
 
@@ -595,15 +599,15 @@
     window.addEventListener('resize', placePanel);
     document.addEventListener('keydown', function (event) {
       if (event.key !== 'Escape' || !(panelState || filterColumn)) return;
+      if (document.querySelector('.pk-menu:not([hidden])')) return;   // an open drop-down closes itself on Escape, and only itself
       event.stopPropagation();
-      if (closeDropdown) closeDropdown();
-      else if (filterColumn) closeFilter();
+      if (filterColumn) closeFilter();
       else if ($('products-view-tree').hidden) closePanel();
       else closeTree();
     }, true);
     $('products-filter-cancel').addEventListener('click', closeFilter);
     $('products-filter-save').addEventListener('click', saveFilter);
-    $('products-filter-add').addEventListener('click', function () { filterRows.push({ type: '', value: '' }); paintFilter(); });
+    $('products-filter-add').addEventListener('click', function () { filterRows.push(blankRow()); paintFilter(); });
     $('products-view-filter').addEventListener('click', function () { toggleTab('filters'); });
     $('products-view-columns').addEventListener('click', function () { toggleTab('columns'); });
     $('products-tab-filters').addEventListener('click', function () { setTab('filters'); });
@@ -624,7 +628,7 @@
       if (filterColumn && !event.target.closest('#products-filter-pop, .products-th-filter')) closeFilter();
     });
     document.addEventListener('mousedown', function (event) {   // a press away from the panel closes it (its own funnel toggles it; a column's funnel opens the pop-up instead)
-      if (panelState && !event.target.closest('#products-view-panel, #products-view-filter, #products-view-columns, .products-th-filter, .pk-menu')) closePanel();
+      if (panelState && !event.target.closest('#products-view-panel, #products-view-filter, #products-view-columns, .products-th-filter')) closePanel();
     });
     document.addEventListener('mousedown', function (event) {   // mousedown, not click: a click that repaints the list has taken its target out by then
       if (!$('products-view-tree').hidden && !event.target.closest('.pvp-pickwrap')) closeTree();

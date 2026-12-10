@@ -22,7 +22,7 @@ Each shape named here is marked as seen in a real answer or assumed in "The refu
 1. `ProductService.create` and `update` (`src/publish/products.py`) catch the `FmApiError` and raise `read_refusal(exc, set(sections), t("app.product_refused"))`, where `sections` is `SectionService.field_sections(workspace)`, so `known` is every field the workspace has.
 2. `PickerReads._finish` (`src/ui/actions/search_actions.py`) puts the exception's text in the answer's `message`, and its `fields` (when the exception has them) in the answer's `fields`.
 3. A plain `FmApiError` with status 400 and no `fields` is shown as `app.bad_search` ("Fusion Manage did not accept this search"). Any write that can be refused with a 400 must therefore raise `FmRefused`, or change the status, or the person is told it was a bad search.
-4. In the page, `refused(answer)` in `products-page.js` shows `answer.message` in the alert above the form (`formError`), puts `answer.fields[id]` under each field of that id, marks it invalid, and moves to the first one (`goTo`). A field with no control on the form (an `auto` or `info` field) has no place to show a message, so only the form-wide text carries it.
+4. In the page, `refused(answer)` in `product-form.js` shows `answer.message` in the alert above the form (`formError`), puts `answer.fields[id]` under each field of that id, marks it invalid, and moves to the first one (`goTo`). A field with no control on the form (an `auto` or `info` field) has no place to show a message, so only the form-wide text carries it.
 
 Variant rows (the Grid tab) use a different path. `ProductService._send_row` catches the refusal and `_refused` builds `FmApiError(t("app.product_variant_refused", reason=...))`, where `reason` is `read_refusal(exc, set(), "")` as text (with no known ids, every message is form-wide). The status is changed from 400 to 422 (`UNPROCESSABLE`) so step 3 does not call it a bad search. The page shows it with `showError`.
 
@@ -79,7 +79,7 @@ Each message is an i18n key (`products.v_*`, `products.required_field`). A new c
 | Under the field (`error` paragraph, `pf-error`, role alert) and the `invalid` class on the field | `showState(record)`: the message of `check` | A non-empty field loses focus; an invalid field changes; every field on Save; or `refused` with Fusion Manage's text |
 | The alert above the form (`products-form-error`, `formError`) | `products.fix_fields` when Save finds a problem; else Fusion Manage's form-wide text | Save, or a refusal |
 | The footer | The count of what is open, from `readiness()`, and the checklist behind it | Live, on every input, debounced |
-| The wizard Details step | Each column's message under the column; Next stays disabled until every column passes | `syncAssign` |
+| The wizard Details step | Each column's message under the column; Next stays disabled until every column passes | `syncAssign` (`assign.js`) |
 
 An empty required field is not marked until the person has left it or pressed Save, so a form is not red when it opens (`watchFocus`).
 

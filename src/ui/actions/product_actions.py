@@ -1,6 +1,6 @@
-"""Palette actions of the Assign Product panel: the views of the Portfolio Management workspace, their rows, the form for a new product, and creating one.
+"""Palette actions of the Product Portfolio window: the views of the Portfolio Management workspace and their rows, a product's form and details, where a design is used, and creating, changing and assigning one.
 
-They are read and written on a worker thread and the panel polls ``products_status`` for the answer, as the Add Items picker does
+They are read and written on a worker thread and the page polls ``products_status`` for the answer, as the Add Items picker does
 (``PickerReads``): Fusion's palette handler never waits on the network.
 
 Layer: application. It sequences reads of ``fm/`` and ``publish/`` for the palette page; the rules live in those services.
@@ -57,6 +57,8 @@ def open_design_file(payload: Dict[str, Any], app: Callable[[], Any] = _fusion_a
 
 
 NO_DESIGN = {"number": "", "name": "", "thumbnail_url": "", "revision": "", "state": ""}   # what ``design`` answers for a design that is not saved
+ASSIGN_MODES = ("", REPLACE, VARIANT, REPLACE_MOVE, VARIANT_UPDATE)   # what ``assign`` takes: the first is "assign it, and ask when the product holds one"
+ROW_MODES = (VARIANT, REPLACE_MOVE, VARIANT_UPDATE)   # the modes that need the Variants linking column
 
 
 class WorkspaceReads(PickerReads):
@@ -87,7 +89,7 @@ class WorkspaceReads(PickerReads):
 
 
 class ProductReads(WorkspaceReads):
-    """The reads and the create of the Assign Product panel, one answer for each request token."""
+    """The reads and writes of the Product Portfolio window, one answer for each request token."""
 
     # Five parameters: the first four are ``PickerReads``' own plus the design; ``contexts`` is keyword-only, so callers read clearly.
     # The measure's "unused" names in the methods below are false positives: they are read inside the ``lambda`` handed to ``_in_workspace``.
@@ -101,6 +103,12 @@ class ProductReads(WorkspaceReads):
         """The ids of the fields the add-in fills in when a product is assigned: the Primary Component field."""
         cfg = self._cfg()
         return {cfg.component_field} if cfg and cfg.component_field else set()
+
+    def _fields(self) -> Tuple[str, str]:
+        """``(Primary Component field id, Variants linking column id)`` of the settings; the column is "" when it is not set up. A request that
+        calls this has passed ``_refusal`` or ``_in_workspace``, so the settings are there."""
+        cfg = self._cfg()
+        return cfg.component_field, cfg.variants.link_column
 
     def views(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         """The views of the workspace, and whether the user may add items to it (the button to create a product needs it)."""
@@ -127,16 +135,18 @@ class ProductReads(WorkspaceReads):
         return self._in_workspace(payload, lambda client, workspace: TableauService(client).picture(workspace, link), alongside=True)
 
     def save_filters(self, payload: Dict[str, Any]) -> Dict[str, Any]:
-        """Save the filters of columns of a view: ``changes`` is ``[{"column", "match", "filters"}]``."""
-        view = _text(payload, "view")
-        changes = payload.get("changes") if isinstance(payload.get("changes"), list) else []
-        columns = payload.get("columns") if isinstance(payload.get("columns"), list) else None   # the columns to show, in order; none: as they are
+        """Save the filters of columns of a view: ``changes`` is ``[{"column", "match", "filters"}]``, and ``columns``, when there are any, the keys
+        of the columns to show, in order (none: the view keeps its own)."""
+        view, changes, columns = _text(payload, "view"), payload.get("changes"), payload.get("columns")
+        if not isinstance(changes, list) or not (columns is None or isinstance(columns, list)):
+            return answer_for(token_of(payload), message=t("app.unknown_request"))
         return self._in_workspace(payload, lambda client, workspace: TableauService(client).save_view_filters(workspace, view, changes, columns))
 
     def create_view(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         """Make a view: ``name`` and the ``columns`` (field keys) it shows."""
-        name = _text(payload, "name")
-        columns = payload.get("columns") if isinstance(payload.get("columns"), list) else []
+        name, columns = _text(payload, "name"), payload.get("columns")
+        if not isinstance(columns, list):
+            return answer_for(token_of(payload), message=t("app.unknown_request"))
         return self._in_workspace(payload, lambda client, workspace: TableauService(client).create_view(workspace, name, columns))
 
     def rename_view(self, payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -166,8 +176,10 @@ class ProductReads(WorkspaceReads):
     def update(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         """Change a product to the values in the form."""
         item = _text(payload, "item")
+        if not item:
+            return answer_for(token_of(payload), message=t("app.product_choose_first"))
         values = _values(payload)
-        if not item or not values:
+        if not values:
             return answer_for(token_of(payload), message=t("app.product_no_values"))
         return self._in_workspace(payload, lambda client, workspace: ProductService(client).update(workspace, item, values))
 
@@ -184,23 +196,19 @@ class ProductReads(WorkspaceReads):
         """Make the open design the Primary Component of a product (its latest released revision, else its working version), or, once the person
         has said so, replace the one it has or add it as a variant."""
         token = token_of(payload)
-        item, mode = _text(payload, "item"), _text(payload, "mode")
+        item, mode, row_id = _text(payload, "item"), _text(payload, "mode"), _text(payload, "row_id")
         refusal = self._refusal(payload)
         if refusal:
             return refusal
-        cfg = self._cfg()
-        if mode in (VARIANT, REPLACE_MOVE, VARIANT_UPDATE) and not cfg.variants.link_column:
+        field, column = self._fields()
+        if mode in ROW_MODES and not column:
             return answer_for(token, message=t("app.product_no_variants_column"))
-        if mode not in ("", REPLACE, VARIANT, REPLACE_MOVE, VARIANT_UPDATE):
+        if mode not in ASSIGN_MODES or (mode == VARIANT_UPDATE and not row_id):
             return answer_for(token, message=t("app.unknown_request"))
         ref, failed = self._open_design(token)
         if failed:
             return failed
-        field, column = cfg.component_field, cfg.variants.link_column
         if mode == VARIANT_UPDATE:   # the revision of a row that holds the component already
-            row_id = _text(payload, "row_id")
-            if not row_id:
-                return answer_for(token, message=t("app.unknown_request"))
             return self._in_workspace(payload, lambda client, workspace: ProductService(client).update_variant(
                 workspace, item, row_id, self._design.number(ref), column))
         row = _values(payload, "row")   # the other columns of the variant row, when it is added
@@ -215,8 +223,7 @@ class ProductReads(WorkspaceReads):
         ref, failed = self._open_design(token_of(payload))
         if failed:
             return failed
-        item, cfg = _text(payload, "item"), self._cfg()
-        field, column = cfg.component_field, cfg.variants.link_column
+        item, (field, column) = _text(payload, "item"), self._fields()
         return self._in_workspace(payload, lambda client, workspace: ProductService(client).inspect(
             workspace, item, self._design.number(ref), field, column))
 
@@ -244,8 +251,7 @@ class ProductReads(WorkspaceReads):
         refusal = self._refusal(payload)
         if refusal:
             return refusal
-        item, cfg = _text(payload, "item"), self._cfg()
-        field, column = cfg.component_field, cfg.variants.link_column
+        item, (field, column) = _text(payload, "item"), self._fields()
         return self._in_workspace(payload, lambda client, workspace: ProductService(client).contents(workspace, item, field, column), alongside=True)
 
     def usage(self, payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -257,8 +263,7 @@ class ProductReads(WorkspaceReads):
         ref, failed = self._open_design(token_of(payload))
         if failed:
             return failed
-        cfg = self._cfg()
-        field, column = cfg.component_field, cfg.variants.link_column
+        field, column = self._fields()
 
         def look(client: FmClient, workspace: str) -> Dict[str, Any]:
             try:
@@ -305,9 +310,7 @@ class ProductReads(WorkspaceReads):
 
     def variant_form(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         """The columns of the Variants grid that a person can fill in for the row added (the column that links the component is not one)."""
-        cfg = self._cfg()
-        column = cfg.variants.link_column if cfg else ""
-        return self._in_workspace(payload, lambda client, workspace: WorkspaceFormService(client).grid_form(workspace, column))
+        return self._in_workspace(payload, lambda client, workspace: WorkspaceFormService(client).grid_form(workspace, self._fields()[1]))
 
     def create(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         """Create a product with the values filled in."""
@@ -325,8 +328,9 @@ def _values(payload: Dict[str, Any], key: str = "values") -> Dict[str, Any]:
 
 
 def register_product_actions(bridge: MessageBridge, config: ConfigService, auth: AuthService) -> None:
-    """Register the actions of the panel: ``products_*`` for views, columns, fields (every field a view can be filtered by), filter (save), rows, form, options (a page
-    of the items a linked field may take), create, item (the values of one product), update and assign (the open design to a product), and ``products_status`` to poll for an answer."""
+    """Register the ``products_*`` actions of the window: the views of the workspace and their columns, fields, filters and rows; the form, create,
+    item and update of a product; the open design (``design``, ``usage``, ``inspect``, ``assign``); what a product holds (``view``, ``contents``);
+    ``options`` for the pickers; and ``products_status``, which the page polls for an answer."""
     reads = ProductReads(config, lambda: FmClient(config.effective_settings(), auth), contexts=HubContexts(config, auth.session))
     bridge.register("products_views", reads.views)
     bridge.register("products_columns", reads.columns)
