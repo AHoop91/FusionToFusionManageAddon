@@ -518,8 +518,8 @@ What each setting unlocks:
 | Setting | Without it |
 |---|---|
 | **Enabled** and **Workspace** | Both buttons are greyed out. The tooltip says *The Portfolio Management workspace is turned off in the settings.* or *The Portfolio Management workspace ID is not set.* |
-| **Primary component field** | The buttons work, but the first screen of the **View Product Portfolio** window and **Assign Product** stop with an error that asks for it. The **Grid** tab of a product's details, in the window opened with **Browse Product Portfolio**, needs it too. |
-| **Linking column** | The first screen of the **View Product Portfolio** window has no **Variants** tab, **Add As Variant** stops with an error that asks for the column, and the rows of a product's **Grid** tab, in the window opened with **Browse Product Portfolio**, have no **Open Design** button. |
+| **Primary component field** | The buttons work, but the first screen of the **View Product Portfolio** window and **Assign Product** stop with an error that asks for it. The **Grid** tab of a product in the Browse window needs it too. |
+| **Linking column** | The first screen of the **View Product Portfolio** window has no **Variants** tab, **Add As Variant** stops with an error that asks for the column, and the rows of a product's **Grid** tab in the Browse window have no **Open Design** button. |
 
 The [Product Portfolio](../portfolio/index.md#set-up) page quotes the messages.
 

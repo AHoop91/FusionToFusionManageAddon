@@ -1,4 +1,4 @@
-"""The products of Portfolio Management: creating one, and the actions of the Product Portfolio window."""
+"""The products of Portfolio Management: creating one, and the actions of the Product Portfolio page (the View and the Browse windows)."""
 
 import unittest
 from pathlib import Path
@@ -19,7 +19,7 @@ with fusion_modules_stubbed():
     from src.ui.actions.item_create_actions import ItemCreateReads
     from src.ui.actions.product_actions import ProductReads
     from src.ui.message_bridge import MessageBridge
-    from src.ui.product_mode import BROWSE, PRODUCT_MODE, USAGE
+    from src.ui.product_mode import BROWSE, USAGE
 
 
 CONTEXTS = SimpleNamespace(attempt=lambda: (SimpleNamespace(stamp="stamp-1"), ""))   # the hub context the Item panel's tabs are asked under
@@ -675,13 +675,19 @@ class ActionTests(unittest.TestCase):
         result = self.reads.status({"token": "t1"})["result"]
         self.assertEqual((result["state"], result["stamp"], result["tabs"]["grid"]["label"]), ("Proposal", "stamp-1", "Product Variants"))
 
-    def test_the_window_is_told_which_way_it_was_opened(self):
-        bridge = MessageBridge()
-        with mock.patch.object(product_actions, "FmClient"):
-            product_actions.register_product_actions(bridge, self.config, mock.Mock())
-        for mode in (BROWSE, USAGE):
-            PRODUCT_MODE.mode = mode
-            self.assertEqual(bridge.dispatch("products_mode", "{}")["result"], {"mode": mode})
+    def test_the_modes_are_the_words_the_page_knows(self):
+        """A window is told its mode by its host (``palette_context``); the page shows the list for ``browse`` and where the design is used for any other."""
+        page = (Path(product_actions.__file__).parents[1] / "web" / "products" / "js" / "products-page.js").read_text(encoding="utf-8")
+        self.assertIn("mode === '%s'" % BROWSE, page)
+        self.assertNotEqual(USAGE, BROWSE)
+
+    def test_each_button_opens_the_palette_that_is_made_for_its_mode(self):
+        """Fusion's own side of this cannot be run here: the hosts are made, and the buttons wired to them, in the entry file."""
+        entry = (Path(product_actions.__file__).parents[3] / "Fusion Manage Item Management.py").read_text(encoding="utf-8")
+        self.assertRegex(entry, r'_product_host = PaletteHost\([^\n]*"products"[^\n]*\{"mode": USAGE\}\)')
+        self.assertRegex(entry, r'_browse_host = PaletteHost\([^\n]*"products"[^\n]*\{"mode": BROWSE\}\)')
+        self.assertRegex(entry, r'RibbonCommand\(PRODUCT_COMMAND_ID, products_title\(\),\s+products_tooltip\(\),\s+_product_host\.show,')
+        self.assertRegex(entry, r'RibbonCommand\(BROWSE_COMMAND_ID, browse_title\(\), browse_tooltip\(\),\s+_browse_host\.show,')
 
     def test_the_actions_are_registered(self):
         bridge = MessageBridge()

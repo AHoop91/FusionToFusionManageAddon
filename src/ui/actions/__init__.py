@@ -10,7 +10,7 @@ Each module registers one feature area on the ``MessageBridge``:
 * ``help_actions``: the Help button, which opens the documentation.
 * ``publish_actions``: the open model for the Publish Item panel.
 * ``search_actions``: the Add Items picker: search matches, filterable fields and picklist options.
-* ``product_actions``: the Product Portfolio window: the products of the Portfolio Management workspace, where a design is used, and creating, changing and assigning one.
+* ``product_actions``: the Product Portfolio page, which is the View and the Browse windows: the products of the Portfolio Management workspace, where a design is used, and creating, changing and assigning one.
 * ``item_create_actions``: the Publish panel's side panel: a new manufacturing item, and a bought version of an item.
 * ``hub_actions``, ``hub_file_actions``, ``hub_save_actions``: the user's role in the hub, and finding or saving its Configuration File.
 

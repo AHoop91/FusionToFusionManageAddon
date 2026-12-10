@@ -2,7 +2,7 @@
 
 import json
 import os
-from typing import Optional, Tuple
+from typing import Any, Dict, Optional, Tuple
 
 import adsk.core
 
@@ -16,6 +16,7 @@ from .message_bridge import MessageBridge
 log = get_logger("palette")
 
 OPENED_ACTION = "palette_opened"   # sent to a page that is open already when it is shown again; its ``bridge.on("palette_opened")`` callback runs
+CONTEXT_ACTION = "palette_context"   # a page asks what its palette was made for; its host answers (the bridge serves every palette alike and cannot say which asked)
 
 
 EDGE_MARGIN = 80   # px kept between a palette's far edges and the viewport's. A tuned allowance, not a value read from Fusion: with none, a palette was seen still off the screen
@@ -45,10 +46,11 @@ def _viewport_area_now() -> Optional[Tuple[int, int, int, int]]:
 class _IncomingHandler(adsk.core.HTMLEventHandler):
     """Forwards palette messages to the MessageBridge and replies to JS."""
 
-    def __init__(self, bridge: MessageBridge, palette_getter) -> None:
+    def __init__(self, bridge: MessageBridge, palette_getter, context: Dict[str, Any]) -> None:
         super().__init__()
         self._bridge = bridge
         self._palette_getter = palette_getter
+        self._context = context
 
     def notify(self, args) -> None:
         html_args = adsk.core.HTMLEventArgs.cast(args)
@@ -56,7 +58,10 @@ class _IncomingHandler(adsk.core.HTMLEventHandler):
         # a "response" action. It is an acknowledgement, not a request.
         if html_args.action == "response":
             return
-        response = self._bridge.dispatch(html_args.action, html_args.data)
+        if html_args.action == CONTEXT_ACTION:   # the same envelope as ``MessageBridge.dispatch`` makes
+            response = {"ok": True, "result": self._context, "error": None}
+        else:
+            response = self._bridge.dispatch(html_args.action, html_args.data)
         palette = self._palette_getter()
         if palette:
             # Reply on the same action name so JS can correlate the response.
@@ -69,13 +74,16 @@ class PaletteHost:
 
     Each panel is a folder under ``web/`` (its ``index.html`` plus its own
     scripts) that reuses ``web/shared``. Create one host per panel.
+
+    Two palettes may be made from the same page (the Product Portfolio page is the View window and the Browse window). The page asks its host
+    what it was made for (``palette_context``) and is told ``context``, which is how each of them knows which it is.
     """
 
-    # Eight parameters, the last three with defaults: every panel is made with the same few keywords, so the call reads as a description of
+    # Nine parameters, the last four with defaults: every panel is made with the same few keywords, so the call reads as a description of
     # the palette. Bundling them would change each caller for no gain.
     def __init__(self, ui: adsk.core.UserInterface, bridge: MessageBridge,
                  palette_id: str, title: str, page: str, docked: bool = True,
-                 width: int = PALETTE_WIDTH, height: int = PALETTE_HEIGHT) -> None:
+                 width: int = PALETTE_WIDTH, height: int = PALETTE_HEIGHT, context: Optional[Dict[str, Any]] = None) -> None:
         self._ui = ui
         self._bridge = bridge
         self._palette_id = palette_id
@@ -83,6 +91,7 @@ class PaletteHost:
         self._page = page
         self._docked = docked   # False: a floating window the user can place anywhere
         self._size = (width, height)
+        self._context = dict(context or {})   # what the page is told when it asks what this palette was made for
         self._handler = None  # Kept referenced or Fusion garbage-collects it.
         self._palette = None
         try:
@@ -129,7 +138,7 @@ class PaletteHost:
                 # the full window height, then dock it on the right by default.
                 palette.dockingOption = adsk.core.PaletteDockingOptions.PaletteDockOptionsToVerticalOnly
                 palette.dockingState = adsk.core.PaletteDockingStates.PaletteDockStateRight
-            self._handler = _IncomingHandler(self._bridge, lambda: self._palette)
+            self._handler = _IncomingHandler(self._bridge, lambda: self._palette, self._context)
             palette.incomingFromHTML.add(self._handler)
             log.info("Palette created")
         self._palette = palette

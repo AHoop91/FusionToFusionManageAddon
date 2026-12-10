@@ -43,7 +43,10 @@ from src.ui.palette_host import PaletteHost  # noqa: E402
 from src.ui.ui_thread import UiThread  # noqa: E402
 from src.core.constants import (  # noqa: E402
     BROWSE_COMMAND_ID,
+    BROWSE_HEIGHT,
     BROWSE_MENU_ID,
+    BROWSE_PALETTE_ID,
+    BROWSE_WIDTH,
     COMMAND_ID,
     EXPORT_COMMAND_ID,
     EXPORT_HEIGHT,
@@ -75,7 +78,7 @@ from src.core.constants import (  # noqa: E402
     RIBBON_MERGED_PANEL_ID,
     SETTINGS_PALETTE_ID,
 )
-from src.ui.product_mode import BROWSE, PRODUCT_MODE, USAGE  # noqa: E402
+from src.ui.product_mode import BROWSE, USAGE  # noqa: E402
 from src.ui.ribbon import Ribbon, RibbonCommand, RibbonGroup, RibbonPanel, ToolbarMenu  # noqa: E402
 from src.ui.ui_text import (  # noqa: E402
     browse_title,
@@ -123,6 +126,7 @@ _jobs_host = None
 _export_host = None
 _export_dialog = None
 _product_host = None
+_browse_host = None
 _item_host = None
 _item_panel = None
 _item_menu = None
@@ -166,7 +170,7 @@ def portfolio_problem() -> str:
 def _push_to_panels(action: str, data: str) -> None:
     """Send ``data`` to every panel, from any thread: the send itself is done on the main thread, by a custom event."""
     def send() -> None:
-        for host in (_palette_host, _publish_host, _jobs_host, _item_host, _export_host, _product_host):   # the panels that can show a hub's state, or an upload's
+        for host in (_palette_host, _publish_host, _jobs_host, _item_host, _export_host, _product_host, _browse_host):   # the panels that can show a hub's state, or an upload's
             try:
                 if host:
                     host.send(action, data)
@@ -231,12 +235,6 @@ def _unregister_rebuild() -> None:
     _rebuild_handler = None
 
 
-def _show_products(mode: str) -> None:
-    """Open the Product Portfolio window the way ``mode`` says (see ``product_mode``)."""
-    PRODUCT_MODE.mode = mode
-    _product_host.show()
-
-
 def _close_settings(_payload) -> dict:
     """Close the settings panel: a member who does not pick a Configuration File has nothing to set up."""
     if _tasks and _palette_host:
@@ -246,7 +244,7 @@ def _close_settings(_payload) -> dict:
 
 def _run(context) -> None:
     """Compose services, palette and ribbon."""
-    global _bridge, _config, _hub_languages, _ui, _palette_host, _publish_host, _jobs_host, _export_host, _export_dialog, _product_host, _item_host, _item_panel, _item_menu, _ribbon, _tasks, _gate, _watcher
+    global _bridge, _config, _hub_languages, _ui, _palette_host, _publish_host, _jobs_host, _export_host, _export_dialog, _product_host, _browse_host, _item_host, _item_panel, _item_menu, _ribbon, _tasks, _gate, _watcher
     ADDIN.reset()   # work is allowed again (the add-in may be started once more in the same process)
     try:
         start_language()   # first: every title, name and tooltip below is built in the user's language (fixed once built: a change makes them again)
@@ -272,7 +270,9 @@ def _run(context) -> None:
         _item_panel = ItemPanel(_ui, _tasks, _item_host, bridge, config, auth, _publish_host.show)
         _export_host = PaletteHost(_ui, bridge, EXPORT_PALETTE_ID, export_title(), "export", False, EXPORT_WIDTH, EXPORT_HEIGHT)
         _export_dialog = ExportDialog(_export_host, bridge, _tasks, config, auth, _item_panel.exporter)
-        _product_host = PaletteHost(_ui, bridge, PRODUCT_PALETTE_ID, products_title(), "products", True, PRODUCT_WIDTH, PRODUCT_HEIGHT)
+        # One page, two palettes: each is told its own way (``context``), so the two buttons do not share a window or a setting.
+        _product_host = PaletteHost(_ui, bridge, PRODUCT_PALETTE_ID, products_title(), "products", True, PRODUCT_WIDTH, PRODUCT_HEIGHT, {"mode": USAGE})
+        _browse_host = PaletteHost(_ui, bridge, BROWSE_PALETTE_ID, browse_title(), "products", True, BROWSE_WIDTH, BROWSE_HEIGHT, {"mode": BROWSE})
         bridge.set_pusher(_push_to_panels)   # background work can now tell the panels when it is done, instead of being asked
         menu_commands = [
             RibbonCommand(MENU_OPEN_COMMAND_ID, item_command_name(),
@@ -300,12 +300,12 @@ def _run(context) -> None:
         # Held back until the Portfolio Management workspace is set; the Items workspace is not needed to choose a product.
         assign_product = RibbonCommand(PRODUCT_COMMAND_ID, products_title(),
                                        products_tooltip(),
-                                       lambda: _show_products(USAGE),
+                                       _product_host.show,
                                        _icon("products"), needs_portfolio=True)
         # The add-in's drop-down at the top, in the quick access toolbar, with the button in it: it works with no design open, so it is the way to the
         # products from the start.
         browse_products = RibbonCommand(BROWSE_COMMAND_ID, browse_title(), browse_tooltip(),
-                                        lambda: _show_products(BROWSE),
+                                        _browse_host.show,
                                         _icon("products"), needs_portfolio=True, run_when_created=True)
         # Held back only while no destination is set up; with one set up, the Export window says what is missing for the other.
         export = RibbonCommand(EXPORT_COMMAND_ID, export_title(),
@@ -377,6 +377,8 @@ def stop(context) -> None:
             _jobs_host.dispose()
         if _product_host:
             _product_host.dispose()
+        if _browse_host:
+            _browse_host.dispose()
         if _item_host:
             _item_host.dispose()
         if _item_panel:

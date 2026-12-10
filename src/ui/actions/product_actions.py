@@ -1,4 +1,4 @@
-"""Palette actions of the Product Portfolio window: the views of the Portfolio Management workspace and their rows, a product's form and details, where a design is used, and creating, changing and assigning one.
+"""Palette actions of the Product Portfolio page (the View and the Browse windows): the views of the Portfolio Management workspace and their rows, a product's form and details, where a design is used, and creating, changing and assigning one.
 
 They are read and written on a worker thread and the page polls ``products_status`` for the answer, as the Add Items picker does
 (``PickerReads``): Fusion's palette handler never waits on the network.
@@ -23,7 +23,6 @@ from ...fm.tableaus import TableauService
 from ...publish.products import REPLACE, REPLACE_MOVE, VARIANT, VARIANT_UPDATE, NotAllowed, ProductService
 from ..item_number_error import NoItemNumber
 from ..message_bridge import MessageBridge
-from ..product_mode import PRODUCT_MODE
 from .background import Runner, in_thread, why
 from .design_number import OpenDesign
 from .search_actions import PickerReads, answer_for, token_of
@@ -89,7 +88,7 @@ class WorkspaceReads(PickerReads):
 
 
 class ProductReads(WorkspaceReads):
-    """The reads and writes of the Product Portfolio window, one answer for each request token."""
+    """The reads and writes of the Product Portfolio page, one answer for each request token (a window makes its tokens apart from the other's: see ``ask`` in the page)."""
 
     # Five parameters: the first four are ``PickerReads``' own plus the design; ``contexts`` is keyword-only, so callers read clearly.
     # The measure's "unused" names in the methods below are false positives: they are read inside the ``lambda`` handed to ``_in_workspace``.
@@ -328,7 +327,7 @@ def _values(payload: Dict[str, Any], key: str = "values") -> Dict[str, Any]:
 
 
 def register_product_actions(bridge: MessageBridge, config: ConfigService, auth: AuthService) -> None:
-    """Register the ``products_*`` actions of the window: the views of the workspace and their columns, fields, filters and rows; the form, create,
+    """Register the ``products_*`` actions of the page (both windows): the views of the workspace and their columns, fields, filters and rows; the form, create,
     item and update of a product; the open design (``design``, ``usage``, ``inspect``, ``assign``); what a product holds (``view``, ``contents``);
     ``options`` for the pickers; and ``products_status``, which the page polls for an answer."""
     reads = ProductReads(config, lambda: FmClient(config.effective_settings(), auth), contexts=HubContexts(config, auth.session))
@@ -352,7 +351,6 @@ def register_product_actions(bridge: MessageBridge, config: ConfigService, auth:
     bridge.register("products_usage", reads.usage)
     bridge.register("products_view", reads.view)
     bridge.register("products_contents", reads.contents)
-    bridge.register("products_mode", lambda _payload: {"mode": PRODUCT_MODE.mode})   # the way the window was opened: see ``product_mode``
     bridge.register("products_create", reads.create)
     bridge.register("products_item", reads.item)
     bridge.register("products_update", reads.update)

@@ -169,7 +169,7 @@ function openUsage() {
   page.asked = (action) => sent.filter(([a]) => a === action).map(([, payload]) => payload);
   $('view-app').hidden = false;   // what the sign-in shows, once there is one
   page.authChanged(true);
-  handlers.products_mode({ ok: true, result: { mode: 'usage' } });
+  handlers.palette_context({ ok: true, result: { mode: 'usage' } });
   return page;
 }
 
@@ -656,4 +656,77 @@ test('a drag whose grip leaves the page ends there: the list is not left marked 
   await until(() => cleared.includes(timer), 'the timer that scrolls the list to stop');
   assert.ok(!list.classList.contains('sort-active'), 'the list is not left marked as being sorted');
   assert.deepStrictEqual(drops, [], 'and nothing was dropped');
+});
+
+// ---- The two windows: View Product Portfolio and Browse Product Portfolio, a palette each, made from this page -----------------------------
+
+/** The page signed in, its host not having said yet which window it is. ``told(mode)`` is the host's answer, ``asked(action)`` what the page sent for
+ *  ``action`` and ``tokens()`` the tokens of its requests. */
+function openSigned() {
+  const page = openWindow(null);
+  page.asked = (action) => page.sent.filter(([a]) => a === action).map(([, payload]) => payload);
+  page.tokens = () => page.sent.map(([, payload]) => payload.token).filter(Boolean);
+  page.signIn = () => {
+    page.$('view-app').hidden = false;   // what the sign-in shows, once there is one
+    page.authChanged(true);
+  };
+  page.told = (mode) => page.handlers.palette_context({ ok: true, result: { mode: mode } });   // what the host answers
+  return page;
+}
+
+test('the page asks its host which window it is once the sign-in is known, and reads nothing until it is told', () => {
+  const page = openSigned();
+  assert.strictEqual(page.asked('palette_context').length, 0, 'nothing is asked before the sign-in is known');
+  page.signIn();
+  assert.strictEqual(page.asked('palette_context').length, 1);
+  assert.deepStrictEqual(page.sent.map(([action]) => action).filter((action) => action.startsWith('products_')), [], 'and nothing is read before it is told');
+});
+
+test('the Browse window opens on the list of products and has no design to assign', () => {
+  const page = openSigned();
+  page.signIn();
+  page.told('browse');
+  assert.strictEqual(page.asked('products_views').length, 1, 'the list is read');
+  assert.ok(!page.$('products-listview').hidden && page.$('products-usageview').hidden, 'the list is shown, and where a design is used is not');
+  ['products-back', 'products-edit', 'products-assign'].forEach((id) => assert.ok(page.$(id).hidden, id + ' is for a design'));
+  assert.ok(!page.$('products-details').hidden, 'a product can have its details shown');
+});
+
+test('the View window opens on where the open design is used', () => {
+  const page = openSigned();
+  page.signIn();
+  page.told('usage');
+  assert.ok(!page.$('products-usageview').hidden && page.$('products-listview').hidden, 'where the design is used is shown, and the list is not');
+  assert.ok(page.$('products-details').hidden, 'a window for a design has no details button');
+  assert.ok(page.asked('products_usage').length + page.asked('products_design').length > 0, 'Python is asked about the open design');
+});
+
+test('a window shown again asks again which it is, and starts over', () => {
+  const page = openSigned();
+  page.signIn();
+  page.told('browse');
+  page.handlers.palette_opened({});
+  assert.strictEqual(page.asked('palette_context').length, 2, 'it asks again');
+  page.told('browse');
+  assert.ok(!page.$('products-listview').hidden, 'the list is shown again');
+});
+
+test('a window shown before the sign-in is known does not ask yet', () => {
+  const page = openSigned();
+  page.handlers.palette_opened({});
+  assert.strictEqual(page.asked('palette_context').length, 0);
+});
+
+test('the two windows make their request tokens apart, so an answer is never read as the other window\'s', () => {
+  const view = openSigned();
+  const browse = openSigned();
+  view.signIn();
+  browse.signIn();
+  view.told('usage');
+  browse.told('browse');
+  const [mine, theirs] = [view.tokens(), browse.tokens()];
+  assert.ok(mine.length > 0 && theirs.length > 0, 'both asked for something');
+  assert.deepStrictEqual(mine.filter((token) => theirs.includes(token)), [], 'no token is made by both');
+  assert.ok(mine.every((token) => /^v\d+$/.test(token)), 'the View window\'s are v1, v2...: ' + mine.join(', '));
+  assert.ok(theirs.every((token) => /^b\d+$/.test(token)), 'the Browse window\'s are b1, b2...: ' + theirs.join(', '));
 });

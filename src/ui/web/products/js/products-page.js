@@ -1,6 +1,7 @@
 /**
- * The Product Portfolio window: its page controller. The window is opened one of two ways (``products_mode``): to see where the open design is
- * used (the usage screen, from which Assign to product opens the list), or to browse the products (the list, and the details of a product). The
+ * The Product Portfolio page: its controller. The page is two windows, each a palette of its own, and its host says which it is
+ * (``palette_context``): View Product Portfolio says where the open design is used (the usage screen, from which Assign to product opens the
+ * list), and Browse Product Portfolio browses the products (the list, and the details of a product). The
  * page asks for the views of the Portfolio Management workspace (``products_views``) and for a page of the rows of the one chosen
  * (``products_rows``), draws the list, and keeps its state: the view, the page, the row chosen. Python answers a request at once with "pending"
  * and the page asks for the outcome (``products_status``) until it is there.
@@ -8,7 +9,7 @@
  * The rest are modules the page lends what it shares: usage.js (where the design is used), browse.js (what one product holds), assign.js (the
  * question asked when the design is assigned), product-form.js (the form of a product), product-views.js (the dialogs that rename, delete and
  * create a view) and filters.js (the filters and columns panel).
- * Layer: UI, and the page controller (application) of this window.
+ * Layer: UI, and the page controller (application) of both windows.
  */
 (function (ns) {
   'use strict';
@@ -23,7 +24,7 @@
   const COMPACT_KEY = 'products.compact';   // whether the rows are shown close together, kept for the next opening
   const VIEW_KEY = 'products.view';   // the view chosen last, kept for the next opening
 
-  let seq = 0;               // numbers the requests, so each has a token of its own
+  let seq = 0;               // numbers the requests, so each has a token of its own (and the mode, so a window has tokens apart from the other's: the answers are kept by token)
   const waiting = {};        // token -> what to do with the answer
   let rowsToken = '';        // the rows read that counts: an older one that arrives late is dropped
   let started = false;       // the views have been asked for
@@ -56,7 +57,7 @@
 
   /** Send ``action`` and call ``done(answer)`` with its outcome once Python has one. */
   function ask(action, payload, done) {
-    const token = 'p' + (++seq);
+    const token = (browsing ? 'b' : 'v') + (++seq);   // the window's mode is known before anything is asked: the first thing the page does is ask for it
     waiting[token] = done;
     bridge.send(action, Object.assign({ token: token }, payload));
     return token;
@@ -622,7 +623,7 @@
     $('products-formview').hidden = name !== 'form';
   }
 
-  /** The window is opened (or opened again) the way Python says: to browse the products, or to see where the open design is used. */
+  /** The window is opened (or opened again) the way its host says: to browse the products, or to see where the open design is used. */
   function enter(mode) {
     browsing = mode === 'browse';
     ['products-back', 'products-edit', 'products-assign'].forEach(function (id) { $(id).hidden = browsing; });   // a browser has no design to assign
@@ -658,7 +659,7 @@
   /** The sign-in state is known: the page is ready, or the sign-in screen is shown. */
   function signInKnown(signedIn) {
     $('products-ready').hidden = true;
-    if (signedIn && !checked) { checked = true; bridge.send('products_mode'); }
+    if (signedIn && !checked) { checked = true; bridge.send('palette_context'); }
   }
 
   /** Escape closes the one thing in front: a dialog, else the form. */
@@ -680,8 +681,8 @@
     ns.auth.init();
 
     ['products_views', 'products_columns', 'products_fields', 'products_image', 'products_picture', 'products_filter', 'products_create_view', 'products_rename_view', 'products_delete_view', 'products_rows', 'products_form', 'products_variant_form', 'products_inspect', 'products_usage', 'products_view', 'products_contents', 'products_design', 'products_design_file', 'products_options', 'products_create', 'products_item', 'products_update', 'products_assign', 'products_status'].forEach(function (action) { bridge.on(action, onAnswer); });
-    bridge.on('products_mode', function (answer) { if (answer.ok) enter(answer.result.mode); });
-    bridge.on('palette_opened', function () { if (checked) bridge.send('products_mode'); ns.auth.refresh(); });
+    bridge.on('palette_context', function (answer) { if (answer.ok) enter(answer.result.mode); });
+    bridge.on('palette_opened', function () { if (checked) bridge.send('palette_context'); ns.auth.refresh(); });
 
     $('products-refresh-view').addEventListener('click', function () { loadRows(page); });
     menu($('products-actions'), $('products-actions-list'));

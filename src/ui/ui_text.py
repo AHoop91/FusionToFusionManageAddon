@@ -47,7 +47,7 @@ def quick_access_menu_name() -> str:
 
 
 def browse_title() -> str:
-    """The name of the Browse Product Portfolio button in the quick access toolbar."""
+    """The name of the Browse Product Portfolio button in the quick access toolbar, and the title of its window."""
     return t("app.browse_title")
 
 

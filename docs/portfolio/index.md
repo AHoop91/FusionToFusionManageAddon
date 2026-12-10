@@ -4,7 +4,7 @@ title: Product Portfolio
 
 # Product Portfolio
 
-**What you'll do here:** relate a design to a particular product in Fusion Manage, as its primary component or as one of its variants, so everything stays linked. **View Product Portfolio** opens the window on the products the open design is already in, and adds it to a product. **Browse Product Portfolio** opens the same window on the products themselves, with no design open.
+**What you'll do here:** relate a design to a particular product in Fusion Manage, as its primary component or as one of its variants, so everything stays linked. **View Product Portfolio** shows which products the open design is already in, and adds it to a product. **Browse Product Portfolio** is a separate window for reading the products themselves, with no design open.
 
 !!! note "It links designs and does not create variants"
     Product Portfolio does not create variants. It relates a design you already have to a product and maps it there, as the primary component or as a variant. Fusion Manage keeps that link.
@@ -109,7 +109,7 @@ Add other columns to the grid if you want to record more about each variant. The
 
 ### What people need in Fusion Manage
 
-Your Fusion Manage role must let you view the products workspace (**View Items**). **Create New Product**, at the left of the top bar of the list, is hidden when your role may not add items there, and when the window was opened with **Browse Product Portfolio**. Fusion Manage refuses anything else you may not do, such as changing a product or adding a row to its **Grid** tab, and the window shows what it said ([Permissions in Fusion Manage](../getting-started/installation.md#permissions-in-fusion-manage)).
+Your Fusion Manage role must let you view the products workspace (**View Items**). **Create New Product**, at the left of the top bar of the list in the View window, is hidden when your role may not add items there. Fusion Manage refuses anything else you may not do, such as changing a product or adding a row to its **Grid** tab, and the window shows what it said ([Permissions in Fusion Manage](../getting-started/installation.md#permissions-in-fusion-manage)).
 
 ### If a setting is empty
 
@@ -118,12 +118,12 @@ A workspace alone lights the buttons up, but two more settings decide what works
 | Setting | If it is empty |
 |---|---|
 | **Enabled** and **Workspace** | Both buttons are greyed out, and the tooltip says why: *The Portfolio Management workspace is turned off in the settings.* or *The Portfolio Management workspace ID is not set.* |
-| **Primary component field** | The first screen of the window opened with **View Product Portfolio** stops with *Choose the Primary component field in Settings, on the Portfolio Management tab, first.* (it puts *Could not check where this design is used:* in front of it), and so does **Assign Product**. The **Grid** tab of a product's details, in the window opened with **Browse Product Portfolio**, needs the field too. |
-| **Linking column**, under **Variants** | The first screen says *The Variants column is not set up in Settings, so variants were not checked.* and has no **Variants** tab. **Add As Variant**, and keeping the old primary component as a variant, stop with *Choose the Variants linking column in Settings, on the Portfolio Management tab, first.* On the **Grid** tab of a product's details, in the window opened with **Browse Product Portfolio**, the rows have no **Open Design** button, and a line says *The Variants linking column is not set up in Settings, so a row cannot be opened in Fusion.* |
+| **Primary component field** | The first screen of the View window stops with *Choose the Primary component field in Settings, on the Portfolio Management tab, first.* (it puts *Could not check where this design is used:* in front of it), and so does **Assign Product**. The **Grid** tab of a product in the Browse window needs the field too. |
+| **Linking column**, under **Variants** | The first screen says *The Variants column is not set up in Settings, so variants were not checked.* and has no **Variants** tab. **Add As Variant**, and keeping the old primary component as a variant, stop with *Choose the Variants linking column in Settings, on the Portfolio Management tab, first.* On the **Grid** tab of a product in the Browse window the rows have no **Open Design** button, and a line says *The Variants linking column is not set up in Settings, so a row cannot be opened in Fusion.* |
 
 ## Two ways to open it
 
-The two buttons open the same window, a palette docked at the right of Fusion. The button you choose says what the window opens on and what you can do in it. The list of products, its views and its filters are the same either way. If you are signed out, either button asks you to sign in first.
+The two buttons open two windows. Each is a palette of its own, docked at the right of Fusion, and you can have both open. They are made from the same page, told which way to open, so the list of products, its views and its filters look the same in both. If you are signed out, either one asks you to sign in first.
 
 | | **View Product Portfolio** | **Browse Product Portfolio** |
 |---|---|---|
@@ -134,7 +134,7 @@ The two buttons open the same window, a palette docked at the right of Fusion. T
 
 <!-- SHOT portfolio-toolbar-menu.png: ![The quick access toolbar drop-down named Fusion Manage Item Management, open, with the Browse Product Portfolio button](../images/portfolio-toolbar-menu.png){ width="360" } -->
 
-The ribbon button is also shown in the [overview](../getting-started/overview.md#the-user-interface). Choosing a button while the window is open sets the window to that button's way and starts it over: **View Product Portfolio** checks the open design again, and **Browse Product Portfolio** goes to the list, without the buttons that need a design. Views belong to the workspace, not to a design, so you create, rename and delete [views](#views-filters-and-columns) either way.
+The ribbon button is also shown in the [overview](../getting-started/overview.md#the-user-interface). Choosing a button again while its window is open starts that window over: **View Product Portfolio** checks the open design again, and **Browse Product Portfolio** goes back to the list. Views belong to the workspace, not to a design, so you create, rename and delete [views](#views-filters-and-columns) in either window.
 
 ## Where this design is used
 
@@ -231,7 +231,7 @@ If it fails, the question is closed and the reason shows in a line above the tab
 
 ## Create and edit a product
 
-Both use the same form. **Create New Product**, at the left of the top bar of the list, opens it blank, and is hidden when your role may not add items. **Edit**, in the footer, opens it filled in with what the chosen product holds. Neither is there when you opened the window with **Browse Product Portfolio**, which only reads. The form is read from Fusion Manage each time it opens, so a change to the workspace shows at once.
+Both use the same form, in the **View Product Portfolio** window. **Create New Product**, at the left of the top bar of the list, opens it blank, and is hidden when your role may not add items. **Edit**, in the footer, opens it filled in with what the chosen product holds. Neither is in the **Browse Product Portfolio** window, which only reads. The form is read from Fusion Manage each time it opens, so a change to the workspace shows at once.
 
 <!-- SHOT portfolio-product-form.png: ![The product form in the View Product Portfolio window: the Save and Cancel buttons at the top with the line * Required field, the Filters strip with Search Fields and Required Fields Only, folding sections with their fields, a greyed Primary Component field, and a footer with the line 2 to fix before you can save and the What is needed button](../images/portfolio-product-form.png){ width="900" } -->
 
@@ -249,15 +249,15 @@ Both use the same form. **Create New Product**, at the left of the top bar of th
 
 ## The product list
 
-The list is the same either way. **Assign to product** opens it when you opened the window with **View Product Portfolio**, and **Browse Product Portfolio** opens on it. No design needs to be open for **Browse Product Portfolio**.
+The list is the same in both windows. **Assign to product** opens it in the View window, and **Browse Product Portfolio** opens on it. No design needs to be open for the Browse window.
 
 <!-- SHOT portfolio-list.png: ![The product list opened with Browse Product Portfolio: the view drop-down showing a view name and its count, Refresh view, Filter the view, Choose columns and Actions in the top bar, a table of products with a round button on each row, and the count line and the View details button below](../images/portfolio-list.png){ width="900" height="589" } -->
 
-- **The top bar** holds, from the left, **Create New Product** (not when you opened the window with **Browse Product Portfolio**), the **view** drop-down, **Refresh view**, **Filter the view** (the funnel), **Choose columns** and, at the right, **Actions** (the gear). **Actions** has one entry, **Compact rows**, which makes the rows shorter. The window remembers it, and in compact rows pointing at a picture shows it larger.
+- **The top bar** holds, from the left, **Create New Product** (in the View window only), the **view** drop-down, **Refresh view**, **Filter the view** (the funnel), **Choose columns** and, at the right, **Actions** (the gear). **Actions** has one entry, **Compact rows**, which makes the rows shorter. The window remembers it, and in compact rows pointing at a picture shows it larger.
 - **The table** shows the columns of the chosen view. The first column of the view is shown in bold. A view can start with any field, so it is not always the product's name. Pictures fill in after the rest of the row. Drag the right edge of a column heading to widen it. A funnel in a heading filters that column ([Filters](#filters-and-columns)).
-- **Choose a product** by clicking its row, or its round button, or pressing Enter or Space on it. Click it again to let it go. When you opened the window with **Browse Product Portfolio**, double-click a row to see its details.
+- **Choose a product** by clicking its row, or its round button, or pressing Enter or Space on it. Click it again to let it go. In the Browse window, double-click a row to see its details.
 - **The rows** are read 50 at a time. The line under the table says, for example, *3 out of 3 total records in this view being displayed.* **Previous** and **Next** appear when there is more than one page. The window remembers the view you used last.
-- **The buttons** are at the right of the footer. After **View Product Portfolio** they are **Back** (to the first screen), **Edit** ([the product form](#create-and-edit-a-product)) and **Assign Product** ([add the design to the product](#add-the-design-to-a-product)). After **Browse Product Portfolio** there is only **View details**, which shows [what the chosen product holds](#browse-a-product). **Edit**, **Assign Product** and **View details** stay greyed out until a row is chosen.
+- **The buttons** are at the right of the footer. The View window has **Back** (to the first screen), **Edit** ([the product form](#create-and-edit-a-product)) and **Assign Product** ([add the design to the product](#add-the-design-to-a-product)). The Browse window has **View details**, which shows [what the chosen product holds](#browse-a-product). **Edit**, **Assign Product** and **View details** stay greyed out until a row is chosen.
 
 An empty view says *This view has no rows.* A workspace with no views says *The workspace has no views.* Errors appear above the table.
 

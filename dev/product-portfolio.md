@@ -12,12 +12,12 @@ A designer has a design open in Fusion. In Fusion Manage, a **product** is an it
 4. Assign the open design to a product, as the product's **Primary Component** or as a **variant** in its Variants grid.
 5. Manage the shared views (create, rename, delete) and each view's filters and columns.
 
-There are two ways in. Both open the same palette (1100 by 720):
+There are two ways in. Each opens a palette of its own (View is 800 by 600, Browse 1100 by 720), made from the same page:
 
 - **View Product Portfolio**, a button in the merged item panel of the ribbon, in the Design workspace only (the Drawing workspace's panel has no such button). It first says where the open design is used, and from there the design is assigned to a product, or a product is created or changed.
 - **Browse Product Portfolio**, a button in the add-in's drop-down in Fusion's quick access toolbar. It works with no design open: it lists the products and shows what each holds. Nothing in it changes a product.
 
-The button only decides how the palette opens (section 3).
+The two are separate palettes, so both can be open at once (section 3).
 
 ## 2. Settings and gating
 
@@ -66,14 +66,14 @@ The Items workspace is not needed to use it.
 
 The page (`src/ui/web/products/index.html`) is driven by `products-page.js` (the requests, the list and the screens) and the modules it lends what it shares to: `usage.js` (where the open design is used), `browse.js` (what one product holds), `assign.js` (the question asked when the design is assigned), `product-form.js` (the form of a product), `filters.js`, `product-views.js` and `sortable.js` (with the shared `validators.js` and `form-controls.js`). A module is started with `ns.<module>.init(host)`: `host` is what the page lends it (its request function, its error line, and the calls that tell the page what happened), and what comes back is the few calls the page makes on it. `tests/test_products_page_wiring.py` checks that `index.html` loads every script of `js/` and that every id a script looks up is in the page. It signs in first, and shows the sign-in screen if needed.
 
-### One window, two ways to open it
+### Two windows from one page
 
-`Fusion Manage Item Management.py` makes one `PaletteHost` of the page. Each button calls `_show_products(mode)`, which sets the way in `PRODUCT_MODE.mode` (`USAGE` or `BROWSE`, in `src/ui/product_mode.py`) and shows the palette. Once the sign-in is known, and each time the palette is shown again (`palette_opened`), the page asks Python for the way (`products_mode`), and `enter(mode)` shows the first screen:
+`Fusion Manage Item Management.py` makes two `PaletteHost`s of the page, one for each button, each given what its palette is for (`context`): `{"mode": "usage"}` for View Product Portfolio and `{"mode": "browse"}` for Browse Product Portfolio (the two words are in `src/ui/product_mode.py`). Once the sign-in is known, and each time a palette is shown again (`palette_opened`), the page asks its host (`palette_context`), and `enter(mode)` shows the first screen of the window it is:
 
 - **View** (`usage`) opens on the screen that says where the open design is used (`usage.js`). **Assign to product** goes to the list, where a row is chosen to assign the design to (**Assign Product**), a product is created (**Create New Product**) or the one chosen is changed (**Edit**); Back returns to the first screen.
 - **Browse** (`browse`) opens on the list. **View details**, or a double click on a row, shows what the product holds in tabs (`browse.js`). It has no Create New Product, Edit or Assign: a browser only views.
 
-There is one setting for the one palette, so choosing the other button while the palette is open changes it, and the page starts over on the first screen of the new way. A palette that was closed opens in the way of the button that opened it. The palette does not follow a document being activated: the usage screen says what it said when it was opened or last shown until it is shown again, but **Assign Product** acts on the design that is open when it is pressed (`OpenDesign`).
+The host answers `palette_context` itself, not the bridge: every palette shares the bridge, and it cannot tell which of the two asked. A window that is shown again (`palette_opened`) asks again and starts over on its first screen. A window does not follow a document being activated: the View window says what it said when it was opened or last shown until it is shown again, but **Assign Product** acts on the design that is open when it is pressed (`OpenDesign`).
 
 ### The list
 
@@ -211,8 +211,10 @@ Palette JS  ->  bridge message "products_*"  ->  Python action (registered in pr
 ```
 
 - Fusion's palette handler never waits on the network. Each action answers "pending" with a token at once, runs on a worker thread, and the page polls `products_status` (every 300 ms) for the answer. An older answer that arrives late is dropped.
+- The two windows share Python, and Python keeps each answer by its token, so a window makes its tokens apart from the other's: `v1`, `v2` and so on in the View window, `b1` and so on in the Browse window (`ask` in `products-page.js`).
+- `palette_context` is the one question here that the bridge does not answer: the window's host does (section 3).
 - `_in_workspace` is the wrapper every action uses. It answers at once if the feature is off or no workspace is set, and otherwise starts the work with a Fusion Manage client.
-- Registered actions (`register_product_actions`): `products_views`, `_columns`, `_fields`, `_image`, `_picture`, `_design`, `_design_file`, `_open_file`, `_filter`, `_create_view`, `_rename_view`, `_delete_view`, `_rows`, `_form`, `_options`, `_variant_form`, `_inspect`, `_usage`, `_view`, `_contents`, `_mode`, `_create`, `_item`, `_update`, `_assign`, `_status`. The page listens for the answer of each (`bridge.on` near the end of `products-page.js`, and in `usage.js`), and `tests/test_products.py` checks that it does.
+- Registered actions (`register_product_actions`): `products_views`, `_columns`, `_fields`, `_image`, `_picture`, `_design`, `_design_file`, `_open_file`, `_filter`, `_create_view`, `_rename_view`, `_delete_view`, `_rows`, `_form`, `_options`, `_variant_form`, `_inspect`, `_usage`, `_view`, `_contents`, `_create`, `_item`, `_update`, `_assign`, `_status`. The page listens for the answer of each (`bridge.on` near the end of `products-page.js`, and in `usage.js`), and `tests/test_products.py` checks that it does.
 
 ## 6. Where the code lives
 
@@ -220,7 +222,7 @@ Palette JS  ->  bridge message "products_*"  ->  Python action (registered in pr
 |---|---|
 | Settings model | `src/config/workspace_models.py`, `config_service.py`, `problems.py` |
 | Settings UI | `src/ui/web/settings/index.html`, `js/workspaces.js`, `css/workspaces.css` |
-| Ribbon, gate and panel host | `Fusion Manage Item Management.py`, `src/ui/ribbon.py`, `src/ui/availability.py`, `src/core/constants.py`, `src/ui/product_mode.py` (the way the palette is opened) |
+| Ribbon, gate and panel hosts | `Fusion Manage Item Management.py`, `src/ui/ribbon.py`, `src/ui/availability.py`, `src/core/constants.py`, `src/ui/palette_host.py` (what a palette is for: `context`), `src/ui/product_mode.py` |
 | Actions (bridge) | `src/ui/actions/product_actions.py`, `design_number.py`, `search_actions.py` (the shared `PickerReads`) |
 | Create, edit, assign | `src/publish/products.py`, `item_requests.py` |
 | Form model | `src/fm/workspace_form.py`, `sections.py`, `refusal.py`, `workspace_schema.py` |
@@ -228,14 +230,14 @@ Palette JS  ->  bridge message "products_*"  ->  Python action (registered in pr
 | Permissions | `src/fm/permissions.py` |
 | Page UI | `src/ui/web/products/index.html`, `css/products-page.css`, `js/products-page.js`, `assign.js`, `product-form.js`, `usage.js`, `browse.js`, `filters.js`, `product-views.js`, `sortable.js` (and shared `validators.js`, `form-controls.js`) |
 | Strings | `resources/languages/en.json` (`products.*`, `app.product_*`, `data.portfolio_*`) |
-| Tests | `tests/test_products.py`, `tests/test_products_page_wiring.py`, `tests/js/dom/products_page.test.js`, `test_workspace_form.py`, `test_tableaus.py`, `test_refusal.py`, `test_workspace_schema.py`, `test_portfolio_workspace.py`, `test_tableau_picture.py` |
+| Tests | `tests/test_products.py`, `tests/test_palette_host.py`, `tests/test_products_page_wiring.py`, `tests/js/dom/products_page.test.js`, `test_workspace_form.py`, `test_tableaus.py`, `test_refusal.py`, `test_workspace_schema.py`, `test_portfolio_workspace.py`, `test_tableau_picture.py` |
 
 ## 7. How to run and test it
 
 - **Python changes** need a full Fusion restart. **JS, CSS and HTML changes** only need the page reloaded.
 - Tests: `uv run python -m unittest discover -s tests -t .`. The one known failure is `tests.test_paths` (DataDirError), which was there before this feature.
 - The i18n tests require every key in `en.json` to be used and every `t()` key to be a literal string.
-- The page has tests in `tests/js/dom/products_page.test.js`: the Grid tab of a product's details (whichever answer comes first), the cards and steps of the assign question, the product form (create, edit, a refusal, a form that cannot be read), and Escape in the filters panel and a column's pop-up. They run in a headless browser with the other page tests, or alone with `node tests/js/browser/run.mjs tests/js/dom/products_page.test.js` (set `MFG_TEST_BROWSER` to the browser's path to choose one).
+- The page has tests in `tests/js/dom/products_page.test.js`: the Grid tab of a product's details (whichever answer comes first), the cards and steps of the assign question, the product form (create, edit, a refusal, a form that cannot be read), Escape in the filters panel and a column's pop-up, and which of the two windows the page is, with the tokens of its requests. They run in a headless browser with the other page tests, or alone with `node tests/js/browser/run.mjs tests/js/dom/products_page.test.js` (set `MFG_TEST_BROWSER` to the browser's path to choose one).
 
 ## 8. Not done, untested or undecided
 
@@ -246,6 +248,7 @@ Palette JS  ->  bridge message "products_*"  ->  Python action (registered in pr
 - Clearing a field in an edit, which is not possible by design (see section 3).
 - Whether "Or" in the filter match rule maps to `ANY` in Fusion Manage.
 - The revision lookup for link chips in the form.
+- Two palettes made from one page: that each is told its own mode by its host, that both stay open and dock side by side, and that their requests do not meet (the tokens are kept apart, and a test covers that, but not in Fusion).
 - Removing the Variants row of a design that becomes the Primary Component, against a real product.
 - A grid whose layout cannot be read is an error (`ProductService._grid`); it used to be shown with the ids of its columns as their titles.
 - A column the layout does not show is no longer added to the grid from the cells of a row. Every layout seen had its fields shown (`visibility` `ALWAYS`), so no change is expected.
@@ -260,4 +263,4 @@ Palette JS  ->  bridge message "products_*"  ->  Python action (registered in pr
 - The Portfolio kind has no schema, so there is no workspace layout check.
 
 **Where used**
-The first screen of the palette when it is opened with View Product Portfolio (`usage.js`, `products_usage`) now shows where the open design is used. This note's earlier plan for it (a tab in the Assign Product panel) was replaced by that screen and has not been rewritten here.
+The first screen of the View window (`usage.js`, `products_usage`) now shows where the open design is used. This note's earlier plan for it (a tab in the Assign Product panel) was replaced by that screen and has not been rewritten here.
